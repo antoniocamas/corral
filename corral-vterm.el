@@ -39,7 +39,7 @@ agent can pad unused rows below its real content with blank lines,
 and on a tall vterm window there can be far more of those than a
 fixed line-count tail would cover -- observed directly during the
 corral PoC, where a 40-line tail missed a status-bar line sitting
-above 80 lines of blank padding. Blank lines cost about 1 byte each,
+above 80 lines of blank padding.  Blank lines cost about 1 byte each,
 so a generous character budget still reaches back through a lot of
 padding to the real content."
   :type 'integer
@@ -52,7 +52,7 @@ padding to the real content."
   "Create a new vterm buffer named BUFFER-NAME in DIRECTORY.
 EXTRA-ENV is an alist of (NAME . VALUE) strings added to
 `process-environment' for the spawned shell, in addition to
-whatever's already inherited. Returns the new buffer."
+whatever's already inherited.  Returns the new buffer."
   (unless (corral-vterm-available-p)
     (user-error "vterm is not available"))
   (let* ((default-directory directory)
@@ -75,7 +75,7 @@ Deferred slightly so the shell has started before we type into it."
 
 (defvar-local corral-vterm-title nil
   "The terminal title last set by the program in this vterm buffer
-\(OSC 0/2), or nil. vterm only uses it to rename the buffer, and not
+\(OSC 0/2), or nil.  vterm only uses it to rename the buffer, and not
 even that by default, so it is recorded here by advice for scrape
 classifiers that detect state from it (see `corral-claude.el').")
 

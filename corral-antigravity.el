@@ -38,7 +38,7 @@
 ;; dialog ("Question 1/1" with a numbered option list) while the
 ;; status-bar tag still read `[USING TOOLS]' -- no permission text on
 ;; screen, so those rules called it `working' and the panel never
-;; flagged the session as needing input. The fix ports herdr's current
+;; flagged the session as needing input.  The fix ports herdr's current
 ;; `antigravity.toml' (version 2026.10.05.1, shipped in herdr 0.9.4):
 ;; agy's dialogs are identified by their KEY-HINT FOOTER ROW, matched
 ;; case-insensitively as a two-phrase cluster within the bottom 2
@@ -51,7 +51,7 @@
 ;;   slash menu: "↑/↓ Navigate · enter Select · tab Complete" (idle!)
 ;; The two-phrase gate is what tells these apart: the slash menu's row
 ;; shares "navigate" and even "enter Select" with the question row but
-;; has neither "esc Skip" nor "tab Amend". Evidence on this install:
+;; has neither "esc Skip" nor "tab Amend".  Evidence on this install:
 ;; the question row was captured live on agy 1.4.2 (the failure
 ;; above), and the permission row already appeared verbatim in the
 ;; PoC-era confirmation capture (reused as the
@@ -63,7 +63,7 @@
 ;; Deliberately NOT ported from herdr's manifest:
 ;;  - herdr dropped the [WORKING...]/[USING TOOLS] status-bar tags
 ;;    entirely, detecting working via an "esc to cancel" footer regex
-;;    and a braille-spinner line rule. corral keeps its locally
+;;    and a braille-spinner line rule.  corral keeps its locally
 ;;    verified tags (`.agents/rules/harness-design.md': the PoC found
 ;;    herdr's spinner glyph matched nothing in the installed CLI) and
 ;;    simply checks the dialog rows BEFORE the tags, which is all the
@@ -84,29 +84,29 @@
 \(`corral-scrape-bottom-non-empty-lines'), mirroring herdr's
 `bottom_non_empty_lines(2)': the key-hint row plus the status-bar
 line under it -- some real captures hold only those two rows, so the
-rules cannot require the dialog's question text. Scoping also keeps an
+rules cannot require the dialog's question text.  Scoping also keeps an
 answered dialog's row still sitting in scrollback from forcing a
 stale `blocked', the same live-tested lesson `corral-kiro.el'
 records.")
 
 (defconst corral-antigravity--permission-row-contains '("navigate" "tab amend")
   "herdr `permission_prompt' (priority 300): both phrases of a
-tool-confirmation dialog's key-hint row, case-insensitive. Covers the
+tool-confirmation dialog's key-hint row, case-insensitive.  Covers the
 two captured row variants -- `tab Amend · ctrl+g edit/expand command'
 \(RunCommand) and `tab Amend · f full diff' (file-edit confirmation).")
 
 (defconst corral-antigravity--question-row-contains '("navigate" "esc skip")
   "herdr `question_prompt' (priority 290): both phrases of a question
 dialog's key-hint row, case-insensitive -- `↑/↓ Navigate · enter
-Select · esc Skip'. The status-bar tag still reads [USING TOOLS]
+Select · esc Skip'.  The status-bar tag still reads [USING TOOLS]
 under this dialog; that exact false `working' on agy 1.4.2 is what
 this rule fixes.")
 
 (defconst corral-antigravity--blocked-contains "Requesting permission for:"
   "Exact, case-sensitive text preceding any agy tool-confirmation
-dialog. Checked after the dialog-row rules: the confirmation dialog
+dialog.  Checked after the dialog-row rules: the confirmation dialog
 is an overlay, so agy's status-bar tag stays [WORKING...]/[USING
-TOOLS] even while this is up. herdr's manifest calls this wording
+TOOLS] even while this is up.  herdr's manifest calls this wording
 pre-1.1.28 legacy, but corral's own v1.2.12 capture showed it
 verbatim, so it stays as a third blocked rule.")
 

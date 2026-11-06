@@ -23,7 +23,7 @@
 ;; plain `kiro-cli chat' runs -- and none of its hook triggers
 ;; (agentSpawn/userPromptSubmit/preToolUse/postToolUse/stop)
 ;; corresponds to "blocked, waiting on a tool-permission decision", the
-;; one state that most needs the panel's attention. So this harness
+;; one state that most needs the panel's attention.  So this harness
 ;; uses corral's scrape strategy (`corral-scrape.el') instead:
 ;; periodically read the tail of the tracked buffer and classify it
 ;; against known on-screen text.
@@ -32,26 +32,26 @@
 ;; (`src/detect/manifests/kiro.toml', id "kiro", version 2026.09.19.1,
 ;; aliases ["kiro-cli"]) -- the same evidence-based, priority-ordered
 ;; screen-text approach `corral-antigravity.el' took from
-;; `antigravity.toml'. All literal matching is case-insensitive, as
+;; `antigravity.toml'.  All literal matching is case-insensitive, as
 ;; herdr lowercases both sides before a `contains' test.
 ;;
 ;; REGION SCOPING is essential and was the fix after the first live
-;; test. Every kiro.toml rule matches only the bottom few NON-EMPTY
+;; test.  Every kiro.toml rule matches only the bottom few NON-EMPTY
 ;; lines (`bottom_non_empty_lines(4)' for the live idle/working footer,
-;; `(8)' for a dialog), never the whole scrollback. corral hands the
+;; `(8)' for a dialog), never the whole scrollback.  corral hands the
 ;; classifier a ~20000-char tail, so a *previous* dialog's
 ;; `esc to close'/`esc to cancel' text still in scrollback forced a
 ;; permanent false `blocked' until this was scoped to the live footer
-;; lines the way herdr does. See `corral-scrape-bottom-non-empty-lines'.
+;; lines the way herdr does.  See `corral-scrape-bottom-non-empty-lines'.
 ;;
 ;; The blocked rules also gate on a footer AND a body line together,
 ;; not a lone phrase -- the first port matched `esc to close' or
-;; `esc to cancel' alone and over-fired. See `corral-kiro--blocked-p'.
+;; `esc to cancel' alone and over-fired.  See `corral-kiro--blocked-p'.
 ;;
 ;; Ported rules and the state each yields:
 ;;   - tool_approval / crew_approval / question_panel (priorities
 ;;     1050/1040/1030) -> `blocked': a permission/approval/question
-;;     dialog is up. (tool_approval_edit, 1045, folds into the same
+;;     dialog is up.  (tool_approval_edit, 1045, folds into the same
 ;;     footer+option gate.)
 ;;   - live_prompt_idle (1100) -> `idle': the live "ask a question or
 ;;     describe a task" prompt.
@@ -59,17 +59,17 @@
 ;;     "type to steer" / "ctrl+s to queue".
 ;;
 ;; DELIBERATELY NOT ported: kiro.toml's osc_title_working (900) and
-;; osc_progress_working (890) rules. Those match against the terminal's
+;; osc_progress_working (890) rules.  Those match against the terminal's
 ;; OSC title / OSC progress escape sequences (herdr feeds them to its
 ;; engine as separate `osc_title'/`osc_progress' regions), not against
-;; rendered buffer text. corral's scrape strategy only ever sees the
+;; rendered buffer text.  corral's scrape strategy only ever sees the
 ;; rendered buffer tail (`corral--buffer-tail'), so there is no
 ;; equivalent input to match them against -- porting them would be a
 ;; guess, which `.agents/rules/harness-design.md' forbids.
 ;;
 ;; NOTE on ordering: within the scoped regions the three footers are
 ;; mutually exclusive on screen (a dialog replaces the live footer), so
-;; ordering only decides a rare double-match. blocked is checked first
+;; ordering only decides a rare double-match.  blocked is checked first
 ;; (it most needs the panel's attention); among non-blocked footers
 ;; idle precedes working, mirroring kiro.toml's 1100 > 950.
 
@@ -104,7 +104,7 @@
 (defconst corral-kiro--approval-footer-regexp
   "esc to close\\(?:.*to navigate\\|.*to select\\|.*tab to edit\\)"
   "Case-insensitive: kiro.toml's `tool_approval' footer -- `esc to
-close' followed by navigation hints. Requires more than a bare
+close' followed by navigation hints.  Requires more than a bare
 `esc to close' so a stale close hint alone doesn't trip blocked.")
 
 (defconst corral-kiro--approval-option-line-regexp
@@ -156,16 +156,16 @@ footer AND a body line, not a lone phrase."
 
 (defun corral-kiro--classify (tail)
   "Classify TAIL for a Kiro CLI session into `blocked', `idle', or
-`working'. All matching is scoped to the bottom non-empty lines of
+`working'.  All matching is scoped to the bottom non-empty lines of
 TAIL (see `corral-scrape-bottom-non-empty-lines'), not the whole
 scrollback -- the correction after live testing, where stale dialog
 text in scrollback forced a permanent false `blocked'.
 
 Order mirrors kiro.toml's priorities with one deliberate change:
 blocked is checked before idle/working (it most needs the panel's
-attention, and a dialog replaces the live footer on screen). Among the
+attention, and a dialog replaces the live footer on screen).  Among the
 non-blocked footers, idle outranks working, as `live_prompt_idle'
-\(1100) outranks `live_working_footer' (950). Unmatched falls back to
+\(1100) outranks `live_working_footer' (950).  Unmatched falls back to
 idle."
   (let* ((blocked-region (corral-scrape-bottom-non-empty-lines tail 8))
          (live-region (corral-scrape-bottom-non-empty-lines tail 4)))

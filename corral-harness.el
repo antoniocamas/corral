@@ -18,11 +18,11 @@
 ;;; Commentary:
 
 ;; A harness describes DETECTION for one coding-agent tool (how to
-;; recognize working/blocked/idle from its screen) and nothing about how it's launched. A variant
+;; recognize working/blocked/idle from its screen) and nothing about how it's launched.  A variant
 ;; describes one way to launch it: a plain command string, registered
 ;; separately (typically from the user's own config, e.g.
 ;; setup-corral.el) so personal wrapper scripts never need to touch
-;; this package's own files. Each registered variant auto-generates
+;; this package's own files.  Each registered variant auto-generates
 ;; its own `corral-launch-<harness>[-<variant>]' command.
 ;;
 ;; Buffer naming always prompts for a suffix, pre-filled with a
@@ -50,7 +50,7 @@
   "Harness id -> `corral-harness' struct.")
 
 (defvar corral--variants (make-hash-table :test 'equal)
-  "(harness-id . variant-name) -> command string. VARIANT-NAME is nil
+  "(harness-id . variant-name) -> command string.  VARIANT-NAME is nil
 for a harness's default/unnamed variant.")
 
 (defun corral-harness-register (harness)
@@ -203,7 +203,7 @@ that `corral--do-launch' started but that corral has since lost track
 of, under HARNESS-ID/VARIANT-NAME/SUFFIX -- all three inferred from
 BUFFER's own name (see `corral--infer-session-info') when called
 interactively, so there is normally nothing to type beyond which
-buffer. Recovering SUFFIX specifically matters for the panel: without
+buffer.  Recovering SUFFIX specifically matters for the panel: without
 it, `corral--panel-label' falls back to BUFFER's full raw name instead
 of the short abbreviated label every other session gets.
 
@@ -211,7 +211,7 @@ This is specifically for a session that predates the process-property
 stashing `corral--register' now does at launch time -- e.g. one
 launched before that code existed, then dropped by
 `corral-reload-from-source' with nothing for `corral-recover-sessions'
-to find. It is NOT a general \"attach to any pre-existing terminal\"
+to find.  It is NOT a general \"attach to any pre-existing terminal\"
 command: BUFFER's process must still carry the CORRAL_PANE_ID
 `corral--do-launch' set in its environment at spawn time, or there is
 nothing authoritative to recover the pane-id from, and this refuses
@@ -289,7 +289,7 @@ variant, vanilla and named."
   "Launch a corral session, choosing the variant from a completion prompt.
 Offers every registered variant -- a harness's vanilla command and any
 named variants (wrapper scripts, flags) added via
-`corral-harness-add-variant'. Then prompts for a directory and session
+`corral-harness-add-variant'.  Then prompts for a directory and session
 name like every launcher (see `corral--do-launch')."
   (interactive)
   (let ((candidates (corral--launch-candidates)))
@@ -305,14 +305,14 @@ name like every launcher (see `corral--do-launch')."
   "Prefix keymap for launching corral sessions.
 Populated by `corral--rebuild-launch-map' from the registered
 harnesses: one key per harness for its vanilla launcher, plus `l' for
-the `corral-launch' dispatcher. Bind this map to a prefix of your
+the `corral-launch' dispatcher.  Bind this map to a prefix of your
 choice (see the example config).")
 
 (defun corral--launch-key-for (harness-id taken)
   "Pick a single-character key string for HARNESS-ID not in TAKEN (a
-list of strings). Tries each letter of the harness name in turn, then
+list of strings).  Tries each letter of the harness name in turn, then
 falls back to any free lowercase letter, so first-letter clashes
-between two harnesses never drop one. Returns nil only if every
+between two harnesses never drop one.  Returns nil only if every
 lowercase letter is somehow taken."
   (let ((name (symbol-name harness-id)))
     (or (cl-loop for ch across name
@@ -327,7 +327,7 @@ lowercase letter is somehow taken."
   "Rebuild `corral-launch-map' from the currently registered harnesses.
 `l' is reserved for the `corral-launch' dispatcher; each harness then
 gets a letter via `corral--launch-key-for' bound to its vanilla
-launcher `corral-launch-<harness>'. Idempotent -- call it after a
+launcher `corral-launch-<harness>'.  Idempotent -- call it after a
 harness or variant is (re)registered."
   (setcdr corral-launch-map nil)         ; clear without rebinding the symbol
   (define-key corral-launch-map (kbd "l") #'corral-launch)

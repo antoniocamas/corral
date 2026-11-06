@@ -23,7 +23,7 @@
 ;;
 ;; Deliberately not `tabulated-list-mode': that forces a header row
 ;; and fixed-width columns, neither of which fit a narrow, discreet
-;; side window meant to be glanced at, not read as a table. Each
+;; side window meant to be glanced at, not read as a table.  Each
 ;; session gets two compact lines instead: the label on the first
 ;; (given the whole width, so a long one never crowds anything out),
 ;; its colored state and the elapsed time together on the second.
@@ -36,21 +36,21 @@
 (defvar corral-panel-buffer-name "*corral*")
 
 (defvar corral-panel-window-width 30
-  "Width of the side window `corral-show-panel' opens. Sized for the
+  "Width of the side window `corral-show-panel' opens.  Sized for the
 compact two-line entries this buffer renders, not a table.")
 
 (defcustom corral-panel-visible-marker ">"
   "String shown in the panel's left gutter for a session whose buffer
-is currently visible in some window (on any visible frame). A session
+is currently visible in some window (on any visible frame).  A session
 whose buffer is not on screen gets a blank gutter of the same width,
-so labels stay aligned. Keep it one character wide for that alignment."
+so labels stay aligned.  Keep it one character wide for that alignment."
   :type 'string
   :group 'corral)
 
 (defface corral-panel-focused '((t :inherit ansi-color-inverse))
   "Face for the label of the session whose buffer is in the selected
 window -- the one you are focused on right now, as opposed to merely
-visible (which the gutter marker shows). Orthogonal to the
+visible (which the gutter marker shows).  Orthogonal to the
 working/blocked/idle state colour, which stays on the state word."
   :group 'corral)
 
@@ -91,16 +91,16 @@ than through `corral--do-launch')."
         (if (buffer-live-p buffer) (buffer-name buffer) (symbol-name harness-id))))))
 
 (defun corral--panel-render ()
-  "Redraw the whole panel buffer from `corral--sessions'. Callers
+  "Redraw the whole panel buffer from `corral--sessions'.  Callers
 handle preserving point/scroll position -- this always starts fresh
 at `point-min'.
 
 Each row's left gutter shows `corral-panel-visible-marker' when the
 session's buffer is visible in some window (any visible frame), a
-blank of the same width otherwise, so labels stay aligned. The one
+blank of the same width otherwise, so labels stay aligned.  The one
 session whose buffer is in the selected window -- the one you are
 actually focused on -- additionally gets its label in
-`corral-panel-focused'. Visibility/focus are read fresh here from the
+`corral-panel-focused'.  Visibility/focus are read fresh here from the
 window state, so a bare window rearrangement (which never touches
 `corral--sessions') still updates the panel once `corral--refresh-panel'
 is re-run from a window-change hook."
@@ -200,14 +200,14 @@ treats visibility, so toggling and gutter marking agree on what
 
 If the panel is already showing in some window, delete that window
 and return -- so the same command (and the same key) both opens and
-dismisses it. Otherwise display it.
+dismisses it.  Otherwise display it.
 
 The window is marked dedicated and excluded from `other-window'
 cycling -- a plain `display-buffer-in-side-window' call does neither
 by default, which in practice meant `other-window' (`C-x o') could
 land there by surprise, and a plain `switch-to-buffer' (`C-x b') while
 it was selected would happily replace the panel with whatever buffer
-you picked, turning the side window into an ordinary one. Both are
+you picked, turning the side window into an ordinary one.  Both are
 standard window parameters (`no-other-window', dedicating via
 `set-window-dedicated-p'), not special panel logic -- a dedicated
 window makes `switch-to-buffer' find or create another window instead
@@ -263,7 +263,7 @@ effect on what the panel shows."
 
 (defun corral-refresh-panel ()
   "Redraw the corral panel from current session state.
-Bound to `g' in the panel -- the usual Emacs refresh key. Separate
+Bound to `g' in the panel -- the usual Emacs refresh key.  Separate
 from `corral-show-panel', which now toggles the window open/closed, so
 pressing `g' inside the panel redraws it instead of dismissing it."
   (interactive)

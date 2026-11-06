@@ -23,30 +23,30 @@
 ;; right now to working/blocked/idle.
 ;;
 ;; This used to be hook-based (Claude Code's PreToolUse/PostToolUse/
-;; Stop/... hooks calling back into Emacs). That left sessions stuck on
+;; Stop/... hooks calling back into Emacs).  That left sessions stuck on
 ;; `working': no hook fires when you interrupt a turn with Esc, and a
-;; turn killed by an API error ends without `Stop'. The screen cannot
+;; turn killed by an API error ends without `Stop'.  The screen cannot
 ;; get out of sync that way -- whatever is drawn is the truth -- which
 ;; is also why herdr (see docs/inspiration.md) detects Claude Code from
-;; the screen and keeps hooks only for session identity. corral needs
+;; the screen and keeps hooks only for session identity.  corral needs
 ;; no session identity from Claude, so it installs no hooks at all and
 ;; touches no settings.json.
 ;;
 ;; Rules were captured from a real Claude Code (v2.1.292) running in a
 ;; vterm buffer, then cross-checked against herdr's `claude.toml'
 ;; (`src/detect/manifests/claude.toml'), per
-;; `.agents/rules/harness-design.md'. What the live screen looks like:
+;; `.agents/rules/harness-design.md'.  What the live screen looks like:
 ;;
 ;;   working   a spinner line "✶ Shimmying… (3s · ↓ 62 tokens)" (the
 ;;             glyph varies, the "…" does not), and a footer
 ;;             "⏸ manual mode on · esc to interrupt" /
-;;             "⏵⏵ auto mode on · esc to interrupt". The footer is the
+;;             "⏵⏵ auto mode on · esc to interrupt".  The footer is the
 ;;             more robust of the two: while a reply streams, the
 ;;             spinner line scrolls out of view but the footer stays.
-;;   idle      the prompt box ("❯ ...") with neither of the above. A
+;;   idle      the prompt box ("❯ ...") with neither of the above.  A
 ;;             finished turn leaves "✻ Cooked for 7s · done 22:17" --
 ;;             same glyph family as the spinner but no "…", which is
-;;             what keeps it from reading as working. After an Esc
+;;             what keeps it from reading as working.  After an Esc
 ;;             interrupt the screen shows "Interrupted · What should
 ;;             Claude do instead?" with no working markers: idle.
 ;;   blocked   a permission dialog ("Do you want to proceed?" with
@@ -64,9 +64,9 @@
 ;; The footer and spinner are NOT enough on current Claude Code
 ;; (v2.1.296): the footer no longer says "esc to interrupt", and the
 ;; spinner line scrolls away once output streams, leaving a screen
-;; identical to idle. herdr's `osc_title_working' rule is the signal
+;; identical to idle.  herdr's `osc_title_working' rule is the signal
 ;; that survives: the terminal title carries a busy glyph ("◐ topic")
-;; during a turn and "✳ topic" when idle. vterm drops OSC titles, so
+;; during a turn and "✳ topic" when idle.  vterm drops OSC titles, so
 ;; `corral-vterm.el' records them (`corral-vterm-title') and the scrape
 ;; tick passes the current one in `corral-scrape-title'.
 ;;
@@ -74,7 +74,7 @@
 ;; background agents"/"MCP tasks still running" working rules (not yet
 ;; observed on a real screen; add them with a captured sample).
 ;;
-;; This file also defines the vanilla "claude" launch variant. Personal
+;; This file also defines the vanilla "claude" launch variant.  Personal
 ;; wrapper variants (an API-key wrapper, --dangerously-skip-permissions,
 ;; whatever else) belong in your own config, e.g.:
 ;;
@@ -94,7 +94,7 @@ for the spinner line, a prompt box and the footer, from herdr's
 
 (defconst corral-claude--working-footer-regexp
   "^[ \t]*[⏸⏵].*esc to interrupt\\(?:[ \t·]\\|$\\)"
-  "The mode footer while a turn is running. Anchored on the leading
+  "The mode footer while a turn is running.  Anchored on the leading
 mode glyph so that typed or quoted text containing \"esc to
 interrupt\" cannot impersonate it.")
 
@@ -102,13 +102,13 @@ interrupt\" cannot impersonate it.")
   (concat "^[ \t]*[*·✢✳✶✻✽][ \t]+[^ \t].*…"
           "\\(?:[ \t]*$\\|[ \t]+([0-9]+[smh]\\)")
   "The spinner line: a spinner glyph, a verb, then \"…\" and either end
-of line or the elapsed-time parenthesis. The finished-turn summary
+of line or the elapsed-time parenthesis.  The finished-turn summary
 \"✻ Cooked for 7s\" shares the glyph but has no \"…\", so it does not
 match.")
 
 (defconst corral-claude--rule-regexp "^[ \t]*─\\{10,\\}[ \t]*$"
   "A full-width horizontal rule, as drawn around the prompt box and
-above dialogs. Only the solid \"─\"; a dialog's own dashed \"╌\"
+above dialogs.  Only the solid \"─\"; a dialog's own dashed \"╌\"
 separators must not count.")
 
 (defconst corral-claude--dialog-question-regexp
@@ -126,7 +126,7 @@ separators must not count.")
 
 (defun corral-claude--after-last-rule (tail)
   "The part of TAIL below the last solid horizontal rule, trailing
-blank padding trimmed. Without any rule (Claude not drawn yet), the
+blank padding trimmed.  Without any rule (Claude not drawn yet), the
 bottom `corral-claude--working-region-lines' non-empty lines instead."
   (let* ((live (corral-scrape-bottom-non-empty-lines
                 tail (* 2 corral-claude--working-region-lines)))
@@ -173,7 +173,7 @@ are Claude Code <= 2.1.227, half-circles 2.1.228+ (from herdr's
 
 (defun corral-claude--classify (tail)
   "Classify TAIL for a Claude Code session into `blocked', `working'
-or `idle'. A spinning terminal title (`corral-scrape-title') means
+or `idle'.  A spinning terminal title (`corral-scrape-title') means
 working outright, as in herdr: current Claude Code shows no spinner or
 \"esc to interrupt\" on screen for most of a turn. Otherwise blocked
 wins (it most needs the panel's attention, and a dialog replaces the

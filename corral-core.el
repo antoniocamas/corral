@@ -40,7 +40,7 @@
 
 (defface corral-state-blocked '((t :inherit error))
   "Face for sessions blocked on user input -- can't proceed without a
-decision from you (e.g. a tool-permission prompt). Red, not just
+decision from you (e.g.  a tool-permission prompt).  Red, not just
 orange/warning-colored: this is the state that most needs your
 attention, more urgent than a generic warning.")
 
@@ -148,7 +148,7 @@ CONCEPTS
 
 Advances `corral--pane-counter' until the formatted id is free, rather
 than trusting the counter to be monotonic across the life of the
-registry. `corral-reload-from-source' re-initialises this `defvar' to
+registry.  `corral-reload-from-source' re-initialises this `defvar' to
 0 (`unload-feature' then reload), while `corral-recover-sessions'
 re-registers the surviving sessions under their original,
 higher-numbered ids -- so a bare increment would re-mint an id an
@@ -166,7 +166,7 @@ Checking the registry closes that gap whatever reset the counter."
 (defun corral--register (pane-id buffer harness-id variant-name &optional suffix)
   "Track BUFFER under PANE-ID for HARNESS-ID/VARIANT-NAME.
 Initial state is `unknown' until the harness's detection strategy
-reports something real. SUFFIX, when given, is the session-name
+reports something real.  SUFFIX, when given, is the session-name
 suffix chosen at launch time (see `corral--do-launch') -- stored
 separately so the panel can build a short label directly instead of
 parsing it back out of the buffer's real name.
@@ -212,7 +212,7 @@ leaves behind, since `unload-feature' wipes that hash table (and every
 buffer-local variable, including the pane-id one) but has no effect on
 already-running processes or their property lists.
 
-Call this once, right after re-`require'ing corral from source. Each
+Call this once, right after re-`require'ing corral from source.  Each
 recovered session starts back at state `unknown' -- exactly like a
 freshly launched one -- since there is no way to recover the last
 known state, only its identity; the session resyncs on the next
@@ -224,11 +224,11 @@ session's: before the collision-safe `corral--new-pane-id', a launch
 after a counter reset could stamp duplicate CORRAL_PANE_IDs into two
 different shells' environments and process properties, where they are
 now baked in for the life of those shells -- the counter fix stops new
-duplicates but cannot un-bake existing ones. Recovering both under the
+duplicates but cannot un-bake existing ones.  Recovering both under the
 one shared id would silently drop or overwrite a session (observed: a
-session vanishing from the panel). So a stashed id already held by
+session vanishing from the panel).  So a stashed id already held by
 another live buffer is replaced with a fresh one via
-`corral--new-pane-id', which is also restashed on the process. The
+`corral--new-pane-id', which is also restashed on the process.  The
 process's OLD env CORRAL_PANE_ID no longer matches -- harmless, since
 scrape detection reads the buffer and never the environment."
   (interactive)
@@ -259,7 +259,7 @@ scrape detection reads the buffer and never the environment."
 nil if unreadable or VAR isn't set.
 
 Linux-only -- /proc doesn't exist elsewhere -- but that's the only
-platform corral has ever run on (see AGENTS.md's Environment). Used to
+platform corral has ever run on (see AGENTS.md's Environment).  Used to
 recover a session's real pane-id straight from an already-running
 process's environment (see `corral-adopt-buffer' in
 `corral-harness.el'): the pane-id was set once, as CORRAL_PANE_ID, when
@@ -323,16 +323,16 @@ buffer's real name if it's still live, else the pane-id itself."
 
 (defcustom corral-attention-order '(blocked idle working)
   "Priority tiers for `corral-switch-to-attention', highest attention first.
-A session's state is ranked by its position in this list. `unknown'
+A session's state is ranked by its position in this list.  `unknown'
 \(a freshly launched or just-recovered session that hasn't reported a
-real state yet\) is treated the same as `idle'. Any state not present
+real state yet\) is treated the same as `idle'.  Any state not present
 here sorts after every listed one."
   :type '(repeat symbol)
   :group 'corral)
 
 (defun corral--attention-rank (state)
   "Numeric priority for STATE per `corral-attention-order' (lower is
-higher attention). `unknown' ranks as `idle'; an unlisted state sorts
+higher attention).  `unknown' ranks as `idle'; an unlisted state sorts
 after every listed one."
   (let* ((s (if (eq state 'unknown) 'idle state))
          (pos (cl-position s corral-attention-order)))
@@ -371,7 +371,7 @@ whose context is freshest in your mind, comes up first."
   "Switch to the buffer of session PANE-ID, in place, and return PANE-ID.
 Reuses the currently selected window rather than splitting or popping
 a new one -- like `switch-to-buffer', not `display-buffer' (whose
-default pops a second window and mangles the layout). Deliberately NOT
+default pops a second window and mangles the layout).  Deliberately NOT
 the panel's `display-buffer'-based `corral-switch-to-session': that
 opens a session FROM the dedicated side window, where reusing the
 window is neither possible nor wanted."
@@ -383,7 +383,7 @@ window is neither possible nor wanted."
 
 (defun corral--attention-candidates ()
   "Alist of (BUFFER-NAME . PANE-ID) for every live tracked session, in
-attention order (see `corral--attention-sorted-pane-ids'). Buffer name
+attention order (see `corral--attention-sorted-pane-ids').  Buffer name
 is the key because it is what the user types to filter; a duplicate
 name is disambiguated with the pane-id so no candidate is ever lost to
 a name collision."
@@ -403,9 +403,9 @@ a name collision."
   "Switch to a tracked session chosen from a completion prompt.
 Candidates are ordered by attention -- blocked first, then
 idle/unknown, then working; newest within a tier -- and annotated with
-their state. The session you are currently in is excluded, and the
+their state.  The session you are currently in is excluded, and the
 most-urgent remaining one is the default, so pressing RET with no
-input jumps straight there. Switches in place (reuses the current
+input jumps straight there.  Switches in place (reuses the current
 window).
 
 Uses plain `completing-read': the type-to-filter and cycle keys are
