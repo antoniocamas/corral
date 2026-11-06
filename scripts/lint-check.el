@@ -25,7 +25,11 @@
       (checkdoc-current-buffer t))
     (when-let* ((buf (get-buffer checkdoc-diagnostic-buffer))
                 (text (with-current-buffer buf
-                        (string-trim (buffer-string)))))
+                        (string-trim
+                         (replace-regexp-in-string
+                          "^\\*\\*\\* .*checkdoc-current-buffer$" ""
+                          (buffer-string))
+                         "[ \t\n\r\f]+" "[ \t\n\r\f]+"))))
       (unless (string-empty-p text)
         (setq lint-check--failed t)
         (message "checkdoc: %s\n%s" file text)))))

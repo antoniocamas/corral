@@ -357,7 +357,7 @@ buffer-local, enabled only where corral turns it on."
       (corral-core-test--register-with-state "p1" b 'idle)
       (with-current-buffer b
         (should (eq (key-binding (kbd "C-c C-SPC")) 'corral-switch-to-attention))
-        (should (eq (key-binding (kbd "C-c p")) 'corral-show-panel))))))
+        (should (eq (key-binding (kbd "C-c C-o")) 'corral-show-panel))))))
 
 (provide 'corral-core-tests)
 ;;; corral-core-tests.el ends here

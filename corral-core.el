@@ -82,7 +82,7 @@ file stays independent of any UI.")
 (defvar corral-session-mode-map
   (let ((map (make-sparse-keymap)))
     (define-key map (kbd "C-c C-SPC") #'corral-switch-to-attention)
-    (define-key map (kbd "C-c p") #'corral-show-panel)
+    (define-key map (kbd "C-c C-o") #'corral-show-panel)
     map)
   "Keymap active in corral buffers under `corral-session-mode'.")
 
