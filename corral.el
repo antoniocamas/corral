@@ -1,4 +1,4 @@
-;;; corral.el --- side panel for coding-agent sessions running in Emacs -*- lexical-binding: t; -*-
+;;; corral.el --- Side panel for coding-agent sessions -*- lexical-binding: t; -*-
 
 ;; Copyright (C) 2026  Antonio Camas
 

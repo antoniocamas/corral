@@ -43,9 +43,10 @@
   :group 'corral)
 
 (defcustom corral-scrape-debug-log nil
-  "If non-nil, every tick appends the classified state and a sample of
-the scanned buffer tail to this file, so real screen text can be
-inspected after the fact instead of guessing regexes blind.
+  "If non-nil, the file every tick appends the classified state to.
+Each entry also holds a sample of the scanned buffer tail, so real
+screen text can be inspected after the fact instead of guessing regexes
+blind.
 
 Off by default: this writes on EVERY tick for EVERY scrape session
 \(~20 KB of buffer tail each, once a second), which with nothing ever
@@ -57,24 +58,24 @@ while porting or tuning a classifier, not something to leave running.
   :group 'corral)
 
 (defcustom corral-scrape-debug-log-max-bytes (* 5 1024 1024)
-  "Truncate `corral-scrape-debug-log' back to empty once it grows past
-this many bytes, so an enabled debug log can't grow without bound (the
-earlier behaviour left it at over a gigabyte).  nil means never
-truncate."
+  "Maximum size in bytes of `corral-scrape-debug-log'.
+Once it grows past this the log is truncated back to empty, so an
+enabled debug log can't grow without bound (the earlier behaviour left
+it at over a gigabyte).  nil means never truncate."
   :type '(choice (const :tag "No limit" nil) integer)
   :group 'corral)
 
 (defvar corral-scrape--timer nil)
 
 (defvar corral-scrape-title nil
-  "Bound by `corral-scrape--tick' to the terminal title of the buffer
-being classified (see `corral-vterm-title'), nil if none.  Classifiers
+  "Terminal title of the buffer being classified, or nil if none.
+Bound by `corral-scrape--tick' (see `corral-vterm-title').  Classifiers
 for tools that signal activity through the title read it; the rest
 ignore it.")
 
 (defun corral-scrape-bottom-non-empty-lines (tail n)
-  "The last N non-empty lines of TAIL, rejoined with newlines --
-corral's port of herdr's `bottom_non_empty_lines(N)' region
+  "Return the last N non-empty lines of TAIL, rejoined with newlines.
+This is corral's port of herdr's `bottom_non_empty_lines(N)' region
 \(`src/detect/mod.rs').  Trailing blank padding (a full-screen TUI pads
 unused rows) is skipped; the slice starts at the Nth-from-last
 non-blank line and runs to the end, blank lines in between included,
@@ -94,6 +95,7 @@ override the live screen."
       "")))
 
 (defun corral-scrape--log (pane-id state tail)
+  "Append STATE and a sample of TAIL for PANE-ID to the debug log."
   (when corral-scrape-debug-log
     (when (and corral-scrape-debug-log-max-bytes
                (file-exists-p corral-scrape-debug-log)
@@ -108,8 +110,9 @@ override the live screen."
       (write-region (point-min) (point-max) corral-scrape-debug-log t 'silent))))
 
 (defun corral-scrape--scrape-sessions ()
-  "Alist of (pane-id . session) for every registered session whose
-harness uses the `scrape' strategy."
+  "Return an alist of (PANE-ID . SESSION) for scrape-strategy sessions.
+These are the registered sessions whose harness uses the `scrape'
+strategy."
   (let (result)
     (maphash (lambda (pane-id session)
                (let* ((harness-id (plist-get session :harness))
@@ -120,9 +123,9 @@ harness uses the `scrape' strategy."
     result))
 
 (defun corral-scrape--tick ()
-  "Scan the tail of every scrape-strategy session and report a state
-change via `corral--set-state', plus `corral--notify-attention' on
-transition to `blocked'.
+  "Scan the tail of every scrape-strategy session.
+Report a state change via `corral--set-state', plus
+`corral--notify-attention' on transition to `blocked'.
 
 Each session is scanned inside `condition-case': this runs on a
 shared repeating timer, and an unhandled error escaping the timer
@@ -156,8 +159,8 @@ the whole timer down, so it is caught, logged, and skipped."
        (corral-scrape--log (car entry) (format "tick-error: %S" err) nil)))))
 
 (defun corral-scrape--timer-live-p ()
-  "Non-nil only if `corral-scrape--timer' holds a timer that is
-actually still scheduled.  A cancelled timer -- or one Emacs disabled
+  "Return non-nil only if `corral-scrape--timer' is still scheduled.
+A cancelled timer -- or one Emacs disabled
 after its function signalled -- leaves the variable bound to a now-dead
 timer object that is no longer in `timer-list'; treating that as
 \"running\" would wedge every scrape session forever (nothing ever
@@ -168,8 +171,9 @@ is what lets `corral-scrape--sync-timer' notice and restart it."
        t))
 
 (defun corral-scrape--sync-timer ()
-  "Start the shared scrape timer if any scrape-strategy session is
-tracked and it isn't already running; stop it if none are.  Called on
+  "Start or stop the shared scrape timer as needed.
+Start it if any scrape-strategy session is tracked and it is not
+already running; stop it if none are.  Called on
 every `corral-session-change-hook' run, so no harness or launch code
 needs to remember to start/stop this itself.
 

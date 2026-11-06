@@ -80,8 +80,8 @@
 (require 'corral-scrape)
 
 (defconst corral-antigravity--dialog-region-lines 2
-  "How many bottom non-empty lines the dialog-row rules match against
-\(`corral-scrape-bottom-non-empty-lines'), mirroring herdr's
+  "Number of bottom non-empty lines the dialog-row rules match against.
+Taken with `corral-scrape-bottom-non-empty-lines', mirroring herdr's
 `bottom_non_empty_lines(2)': the key-hint row plus the status-bar
 line under it -- some real captures hold only those two rows, so the
 rules cannot require the dialog's question text.  Scoping also keeps an
@@ -90,21 +90,22 @@ stale `blocked', the same live-tested lesson `corral-kiro.el'
 records.")
 
 (defconst corral-antigravity--permission-row-contains '("navigate" "tab amend")
-  "herdr `permission_prompt' (priority 300): both phrases of a
-tool-confirmation dialog's key-hint row, case-insensitive.  Covers the
-two captured row variants -- `tab Amend · ctrl+g edit/expand command'
-\(RunCommand) and `tab Amend · f full diff' (file-edit confirmation).")
+  "Rule for herdr's `permission_prompt' (priority 300).
+Both phrases of a tool-confirmation dialog's key-hint row,
+case-insensitive.  Covers the two captured row variants -- `tab Amend ·
+ctrl+g edit/expand command' \(RunCommand) and `tab Amend · f full
+diff' (file-edit confirmation).")
 
 (defconst corral-antigravity--question-row-contains '("navigate" "esc skip")
-  "herdr `question_prompt' (priority 290): both phrases of a question
-dialog's key-hint row, case-insensitive -- `↑/↓ Navigate · enter
-Select · esc Skip'.  The status-bar tag still reads [USING TOOLS]
-under this dialog; that exact false `working' on agy 1.4.2 is what
-this rule fixes.")
+  "Rule for herdr's `question_prompt' (priority 290).
+Both phrases of a question dialog's key-hint row, case-insensitive --
+`↑/↓ Navigate · enter Select · esc Skip'.  The status-bar tag still
+reads [USING TOOLS] under this dialog; that exact false `working' on agy
+1.4.2 is what this rule fixes.")
 
 (defconst corral-antigravity--blocked-contains "Requesting permission for:"
-  "Exact, case-sensitive text preceding any agy tool-confirmation
-dialog.  Checked after the dialog-row rules: the confirmation dialog
+  "Exact, case-sensitive text preceding any agy tool-confirmation dialog.
+Checked after the dialog-row rules: the confirmation dialog
 is an overlay, so agy's status-bar tag stays [WORKING...]/[USING
 TOOLS] even while this is up.  herdr's manifest calls this wording
 pre-1.1.28 legacy, but corral's own v1.2.12 capture showed it
@@ -114,20 +115,19 @@ verbatim, so it stays as a third blocked rule.")
   "Literal status-bar tags agy shows while actively doing something.")
 
 (defconst corral-antigravity--idle-tag "[IDLE]"
-  "Literal status-bar tag agy shows when it's done and waiting for a
-new prompt from the user.")
+  "Literal status-bar tag agy shows when it is done and waiting for input.")
 
 (defun corral-antigravity--contains-all-p (text needles)
-  "Non-nil if every NEEDLE occurs in TEXT, case-insensitively --
-herdr's `contains' semantics: a rule's needle list is AND-ed, both
+  "Return non-nil if every one of NEEDLES occurs in TEXT, ignoring case.
+This is herdr's `contains' semantics: a rule's needle list is AND-ed, both
 sides compared case-folded (`Navigate' on screen matches \"navigate\")."
   (let ((case-fold-search t))
     (cl-every (lambda (needle) (string-match-p (regexp-quote needle) text))
               needles)))
 
 (defun corral-antigravity--classify (tail)
-  "Classify TAIL (a string, the scanned buffer tail) for an antigravity
-session into `blocked' (a tool-confirmation or question dialog is up),
+  "Classify TAIL, the scanned buffer tail, for an antigravity session.
+Return `blocked' (a tool-confirmation or question dialog is up),
 `working', or `idle' (also the fallback when none of the known tags
 match).
 

@@ -31,8 +31,8 @@
 (declare-function vterm-send-string "vterm" (string &optional paste-p))
 
 (defcustom corral-vterm-tail-chars 20000
-  "How many trailing characters of a tracked buffer to scan for
-screen-scraping detection.
+  "Number of trailing characters of a tracked buffer to scan.
+Used by screen-scraping detection.
 
 Deliberately a character budget, not a line count: a full-screen TUI
 agent can pad unused rows below its real content with blank lines,
@@ -46,6 +46,7 @@ padding to the real content."
   :group 'corral)
 
 (defun corral-vterm-available-p ()
+  "Return non-nil if the vterm package is loaded."
   (featurep 'vterm))
 
 (defun corral--vterm-spawn (buffer-name directory extra-env)
@@ -54,7 +55,7 @@ EXTRA-ENV is an alist of (NAME . VALUE) strings added to
 `process-environment' for the spawned shell, in addition to
 whatever's already inherited.  Returns the new buffer."
   (unless (corral-vterm-available-p)
-    (user-error "vterm is not available"))
+    (user-error "The vterm package is not available"))
   (let* ((default-directory directory)
          (process-environment
           (append (mapcar (lambda (pair) (format "%s=%s" (car pair) (cdr pair))) extra-env)
@@ -74,10 +75,11 @@ Deferred slightly so the shell has started before we type into it."
          (vterm-send-string "\n"))))))
 
 (defvar-local corral-vterm-title nil
-  "The terminal title last set by the program in this vterm buffer
-\(OSC 0/2), or nil.  vterm only uses it to rename the buffer, and not
-even that by default, so it is recorded here by advice for scrape
-classifiers that detect state from it (see `corral-claude.el').")
+  "The terminal title last set by the program in this vterm buffer.
+This is nil if none was set (OSC 0/2).  vterm only uses it to rename
+the buffer, and not even that by default, so it is recorded here by
+advice for scrape classifiers that detect state from it (see
+`corral-claude.el').")
 
 (defun corral--vterm-record-title (title)
   "Advice (:before `vterm--set-title'): remember TITLE for this buffer."

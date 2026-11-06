@@ -50,20 +50,21 @@
   "Harness id -> `corral-harness' struct.")
 
 (defvar corral--variants (make-hash-table :test 'equal)
-  "(harness-id . variant-name) -> command string.  VARIANT-NAME is nil
-for a harness's default/unnamed variant.")
+  "Hash table mapping (HARNESS-ID . VARIANT-NAME) to a command string.
+VARIANT-NAME is nil for a harness's default/unnamed variant.")
 
 (defun corral-harness-register (harness)
   "Register HARNESS (a `corral-harness'), keyed by its `id'."
   (puthash (corral-harness-id harness) harness corral--harnesses))
 
 (defun corral-harness-get (harness-id)
+  "Return the harness registered under HARNESS-ID, or nil."
   (gethash harness-id corral--harnesses))
 
 (defun corral--project-root-name (directory)
-  "Suggested name for DIRECTORY: the current project's root directory
-name via `project.el' if DIRECTORY is inside one, else DIRECTORY's
-own basename."
+  "Return a suggested name for DIRECTORY.
+It is the current project's root directory name via `project.el' if
+DIRECTORY is inside one, else DIRECTORY's own basename."
   (require 'project nil t)
   (let* ((default-directory directory)
          (proj (and (fboundp 'project-current) (project-current))))
@@ -77,6 +78,7 @@ own basename."
       (file-name-nondirectory (directory-file-name directory)))))
 
 (defun corral--launcher-name (harness-id variant-name)
+  "Return the launcher command symbol for HARNESS-ID and VARIANT-NAME."
   (intern (if variant-name
               (format "corral-launch-%s-%s" harness-id variant-name)
             (format "corral-launch-%s" harness-id))))
@@ -91,8 +93,9 @@ own basename."
   :group 'corral)
 
 (defun corral--do-launch (harness-id variant-name command)
-  "Prompt for a directory and a session name, then spawn and track a
-new vterm session for HARNESS-ID/VARIANT-NAME, typing COMMAND into it."
+  "Prompt for a directory and a session name, then start a session.
+Spawn and track a new vterm session for HARNESS-ID/VARIANT-NAME,
+typing COMMAND into it."
   (let ((harness (corral-harness-get harness-id)))
     (unless harness
       (user-error "No harness registered for `%s'" harness-id))
@@ -123,9 +126,10 @@ new vterm session for HARNESS-ID/VARIANT-NAME, typing COMMAND into it."
           (corral-show-panel))))))
 
 (defun corral-harness-add-variant (harness-id variant-name command)
-  "Register COMMAND (a plain shell command string, may include flags)
-as a launchable variant of HARNESS-ID, and define the interactive
-command `corral-launch-<harness-id>[-<variant-name>]' for it.
+  "Register COMMAND as a launchable variant of HARNESS-ID.
+COMMAND is a plain shell command string and may include flags.  Also
+define the interactive command
+`corral-launch-<HARNESS-ID>[-<VARIANT-NAME>]' for it.
 
 Call this from your own configuration (e.g. a setup-corral.el you
 load from init), not from a harness's own defining file -- which
@@ -133,7 +137,7 @@ wrapper scripts/flags you personally use is not this package's
 concern.
 
 Signals `user-error' when HARNESS-ID is not registered: a variant
-whose harness never loaded (its file missing from the load-path, or
+whose harness never loaded (its file missing from the `load-path', or
 an installed copy predating it) can never launch, and registering it
 anyway just hides that behind a confusing error at launch time."
   (unless (corral-harness-get harness-id)
@@ -158,8 +162,8 @@ Prompts for a directory and a session name (see `corral--do-launch')."
   (let (ids) (maphash (lambda (id _) (push id ids)) corral--harnesses) ids))
 
 (defun corral--registered-variant-names (harness-id)
-  "Names (strings) of every NAMED variant registered for HARNESS-ID --
-excludes the unnamed default variant, which has no name to match
+  "Return the names (strings) of every NAMED variant of HARNESS-ID.
+The unnamed default variant is excluded: it has no name to match
 against a buffer name in the first place."
   (let (names)
     (maphash (lambda (key _)
@@ -173,10 +177,10 @@ against a buffer name in the first place."
   (string-trim buffer-name "\\*" "\\*"))
 
 (defun corral--infer-session-info (buffer-name)
-  "Infer (HARNESS-ID VARIANT-NAME . SUFFIX) from BUFFER-NAME's
-`<harness>[-<variant>]-<suffix>' shape, the same one `corral--do-launch'
-builds buffer names from -- or nil if no registered harness id matches
-at all.
+  "Infer (HARNESS-ID VARIANT-NAME . SUFFIX) from BUFFER-NAME.
+BUFFER-NAME has the `<harness>[-<variant>]-<suffix>' shape that
+`corral--do-launch' builds buffer names from.  Return nil if no
+registered harness id matches at all.
 
 Matches HARNESS-ID and VARIANT-NAME against what is actually
 registered, then keeps everything left over as SUFFIX verbatim rather
@@ -198,14 +202,15 @@ project directory name that contains its own hyphens (e.g.
 
 ;;;###autoload
 (defun corral-adopt-buffer (buffer &optional harness-id variant-name suffix)
-  "Re-register BUFFER, a live vterm buffer already running a session
-that `corral--do-launch' started but that corral has since lost track
-of, under HARNESS-ID/VARIANT-NAME/SUFFIX -- all three inferred from
-BUFFER's own name (see `corral--infer-session-info') when called
-interactively, so there is normally nothing to type beyond which
-buffer.  Recovering SUFFIX specifically matters for the panel: without
-it, `corral--panel-label' falls back to BUFFER's full raw name instead
-of the short abbreviated label every other session gets.
+  "Re-register BUFFER under HARNESS-ID/VARIANT-NAME/SUFFIX.
+BUFFER is a live vterm buffer already running a session that
+`corral--do-launch' started but that corral has since lost track of.
+All three are inferred from BUFFER's own name (see
+`corral--infer-session-info') when called interactively, so there is
+normally nothing to type beyond which buffer.  Recovering SUFFIX
+specifically matters for the panel: without it, `corral--panel-label'
+falls back to BUFFER's full raw name instead of the short abbreviated
+label every other session gets.
 
 This is specifically for a session that predates the process-property
 stashing `corral--register' now does at launch time -- e.g. one
@@ -268,16 +273,17 @@ was it really started by `corral--do-launch'?" buffer))
 ;;   from a fixed list).
 
 (defun corral--variant-label (harness-id variant-name)
-  "Human-readable completion label for a variant: the harness id, or
-`harness-variant' for a named one -- the same shape as its launcher
-command name without the `corral-launch-' prefix."
+  "Return the completion label for HARNESS-ID and VARIANT-NAME.
+It is the harness id, or `harness-variant' for a named one, the same
+shape as its launcher command name without the `corral-launch-'
+prefix."
   (if variant-name
       (format "%s-%s" harness-id variant-name)
     (symbol-name harness-id)))
 
 (defun corral--launch-candidates ()
-  "Alist of (LABEL . (HARNESS-ID . VARIANT-NAME)) for every registered
-variant, vanilla and named."
+  "Return an alist of (LABEL . (HARNESS-ID . VARIANT-NAME)).
+It covers every registered variant, vanilla and named."
   (let (out)
     (maphash (lambda (key _command)
                (push (cons (corral--variant-label (car key) (cdr key)) key) out))
@@ -309,8 +315,8 @@ the `corral-launch' dispatcher.  Bind this map to a prefix of your
 choice (see the example config).")
 
 (defun corral--launch-key-for (harness-id taken)
-  "Pick a single-character key string for HARNESS-ID not in TAKEN (a
-list of strings).  Tries each letter of the harness name in turn, then
+  "Pick a single-character key string for HARNESS-ID not in TAKEN.
+TAKEN is a list of strings.  Tries each letter of the harness name in turn, then
 falls back to any free lowercase letter, so first-letter clashes
 between two harnesses never drop one.  Returns nil only if every
 lowercase letter is somehow taken."

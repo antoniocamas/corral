@@ -10,6 +10,7 @@
 (require 'checkdoc)
 (require 'package)
 (setq package-user-dir (expand-file-name ".lint-deps/elpa"))
+(add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
 (package-initialize)
 (add-to-list 'load-path ".")
 

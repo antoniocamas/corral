@@ -103,46 +103,49 @@
 
 (defconst corral-kiro--approval-footer-regexp
   "esc to close\\(?:.*to navigate\\|.*to select\\|.*tab to edit\\)"
-  "Case-insensitive: kiro.toml's `tool_approval' footer -- `esc to
-close' followed by navigation hints.  Requires more than a bare
+  "Case-insensitive footer from kiro.toml's `tool_approval'.
+It is `esc to close' followed by navigation hints.  Requires more than a bare
 `esc to close' so a stale close hint alone doesn't trip blocked.")
 
 (defconst corral-kiro--approval-option-line-regexp
   "^[ \t]*[>❯][ \t]*\\(allow\\|always allow\\|deny\\|always deny\\|yes, single permission\\|trust,\\|trust \\|no (tab to edit)\\|entire tool\\)"
-  "Case-insensitive: a selected (`>'/`❯') option line inside an approval
-dialog, from kiro.toml's `tool_approval' option regexps.")
+  "Case-insensitive regexp for a selected option line in an approval dialog.
+A selected option starts with `>' or `❯'; from kiro.toml's `tool_approval'
+option regexps.")
 
 (defconst corral-kiro--crew-approval-contains
   '("tool approval" "approve all pending"
     "configure individually (agent monitor)" "exit (cancel subagents)")
-  "kiro.toml `crew_approval' body phrases (any one).")
+  "Body phrases from kiro.toml's `crew_approval' (any one).")
 
 (defconst corral-kiro--question-panel-contains
   '("to navigate" "to submit" "esc to cancel")
-  "kiro.toml `question_panel' cluster -- all three present together.")
+  "Phrase cluster from kiro.toml's `question_panel'.
+All three must be present together.")
 
 (defconst corral-kiro--idle-line-regexp
   "^[ \t]*[>›][ \t]*ask a question or describe a task"
-  "kiro.toml `live_prompt_idle': the live idle prompt line.")
+  "Regexp for the live idle prompt line (kiro.toml `live_prompt_idle').")
 
 (defconst corral-kiro--working-contains
   '("kiro is working" "type to steer" "ctrl+s to queue")
-  "kiro.toml `live_working_footer' phrases (any one).")
+  "Phrases from kiro.toml's `live_working_footer' (any one).")
 
 (defun corral-kiro--contains-p (text needle)
+  "Return non-nil if TEXT contains NEEDLE, ignoring case."
   (let ((case-fold-search t))
     (and (string-match-p (regexp-quote needle) text) t)))
 
 (defun corral-kiro--line-matches-p (text regexp)
-  "Non-nil if any line of TEXT matches REGEXP, case-insensitively --
-herdr's `line_regex' semantics (match tested per line)."
+  "Return non-nil if any line of TEXT matches REGEXP, ignoring case.
+This is herdr's `line_regex' semantics (match tested per line)."
   (let ((case-fold-search t))
     (cl-some (lambda (l) (string-match-p regexp l)) (split-string text "\n"))))
 
 (defun corral-kiro--blocked-p (region)
-  "Non-nil if REGION (the bottom non-empty lines) shows an approval or
-question dialog, per kiro.toml's blocked rules -- each requiring a
-footer AND a body line, not a lone phrase."
+  "Return non-nil if REGION shows an approval or question dialog.
+REGION is the bottom non-empty lines.  Follows kiro.toml's blocked rules --
+each requiring a footer AND a body line, not a lone phrase."
   (or
    ;; tool_approval: approval footer + a selected option line.
    (and (corral-kiro--line-matches-p region corral-kiro--approval-footer-regexp)
@@ -155,11 +158,12 @@ footer AND a body line, not a lone phrase."
              corral-kiro--question-panel-contains)))
 
 (defun corral-kiro--classify (tail)
-  "Classify TAIL for a Kiro CLI session into `blocked', `idle', or
-`working'.  All matching is scoped to the bottom non-empty lines of
-TAIL (see `corral-scrape-bottom-non-empty-lines'), not the whole
-scrollback -- the correction after live testing, where stale dialog
-text in scrollback forced a permanent false `blocked'.
+  "Classify TAIL for a Kiro CLI session.
+Return `blocked', `idle', or `working'.  All matching is scoped to the
+bottom non-empty lines of TAIL (see
+`corral-scrape-bottom-non-empty-lines'), not the whole scrollback -- the
+correction after live testing, where stale dialog text in scrollback
+forced a permanent false `blocked'.
 
 Order mirrors kiro.toml's priorities with one deliberate change:
 blocked is checked before idle/working (it most needs the panel's

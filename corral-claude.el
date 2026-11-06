@@ -88,28 +88,29 @@
 (require 'corral-scrape)
 
 (defconst corral-claude--working-region-lines 12
-  "How many bottom non-empty lines the working rules look at -- enough
-for the spinner line, a prompt box and the footer, from herdr's
+  "Number of bottom non-empty lines the working rules look at.
+Enough for the spinner line, a prompt box and the footer, from herdr's
 `live_turn_working' (`bottom_non_empty_lines(12)').")
 
 (defconst corral-claude--working-footer-regexp
   "^[ \t]*[⏸⏵].*esc to interrupt\\(?:[ \t·]\\|$\\)"
-  "The mode footer while a turn is running.  Anchored on the leading
-mode glyph so that typed or quoted text containing \"esc to
-interrupt\" cannot impersonate it.")
+  "Regexp for the mode footer while a turn is running.
+Anchored on the leading mode glyph so that typed or quoted text
+containing \"esc to interrupt\" cannot impersonate it.")
 
 (defconst corral-claude--spinner-regexp
   (concat "^[ \t]*[*·✢✳✶✻✽][ \t]+[^ \t].*…"
           "\\(?:[ \t]*$\\|[ \t]+([0-9]+[smh]\\)")
-  "The spinner line: a spinner glyph, a verb, then \"…\" and either end
-of line or the elapsed-time parenthesis.  The finished-turn summary
+  "Regexp for the spinner line.
+It is a spinner glyph, a verb, then \"…\" and either end of line or the
+elapsed-time parenthesis.  The finished-turn summary
 \"✻ Cooked for 7s\" shares the glyph but has no \"…\", so it does not
 match.")
 
 (defconst corral-claude--rule-regexp "^[ \t]*─\\{10,\\}[ \t]*$"
-  "A full-width horizontal rule, as drawn around the prompt box and
-above dialogs.  Only the solid \"─\"; a dialog's own dashed \"╌\"
-separators must not count.")
+  "Regexp for a full-width horizontal rule.
+Claude draws it around the prompt box and above dialogs.  Only the solid
+\"─\"; a dialog's own dashed \"╌\" separators must not count.")
 
 (defconst corral-claude--dialog-question-regexp
   "^[ \t]*\\(?:do you want to\\|would you like to\\)\\b"
@@ -125,8 +126,8 @@ separators must not count.")
     (cl-some (lambda (l) (string-match-p regexp l)) (split-string text "\n"))))
 
 (defun corral-claude--after-last-rule (tail)
-  "The part of TAIL below the last solid horizontal rule, trailing
-blank padding trimmed.  Without any rule (Claude not drawn yet), the
+  "Return the part of TAIL below the last solid horizontal rule.
+Trailing blank padding is trimmed.  Without any rule (Claude not drawn yet), the
 bottom `corral-claude--working-region-lines' non-empty lines instead."
   (let* ((live (corral-scrape-bottom-non-empty-lines
                 tail (* 2 corral-claude--working-region-lines)))
@@ -140,11 +141,12 @@ bottom `corral-claude--working-region-lines' non-empty lines instead."
        tail corral-claude--working-region-lines))))
 
 (defun corral-claude--blocked-p (region)
-  "Non-nil if REGION (see `corral-claude--after-last-rule') shows a
-dialog waiting on you: a permission question together with a Yes/No
-option line, or an \"Esc to cancel\" footer together with an Enter
-hint. Each needs two cues, not a lone phrase, so ordinary text that
-mentions one of them does not trip it."
+  "Return non-nil if REGION shows a dialog waiting on you.
+REGION comes from `corral-claude--after-last-rule'.  A dialog is a
+permission question together with a Yes/No option line, or an \"Esc to
+cancel\" footer together with an Enter hint.  Each needs two cues, not a
+lone phrase, so ordinary text that mentions one of them does not trip
+it."
   (or (and (corral-claude--lines-match-p
             region corral-claude--dialog-question-regexp)
            (corral-claude--lines-match-p
@@ -163,23 +165,25 @@ mentions one of them does not trip it."
 
 (defconst corral-claude--title-working-regexp
   "^[\u2800-\u28FF\u25D0-\u25D3] "
-  "The terminal title while a turn runs: a busy-spinner glyph then the
-topic (\"◐ Story about a cat\"); idle is \"✳ ...\". Braille glyphs
+  "Regexp for the terminal title while a turn runs.
+It is a busy-spinner glyph then the topic (\"◐ Story about a cat\");
+idle is \"✳ ...\".  Braille glyphs
 are Claude Code <= 2.1.227, half-circles 2.1.228+ (from herdr's
 `osc_title_working').")
 
 (defun corral-claude--title-working-p (title)
+  "Return non-nil if TITLE is a busy-spinner terminal title."
   (and title (string-match-p corral-claude--title-working-regexp title)))
 
 (defun corral-claude--classify (tail)
-  "Classify TAIL for a Claude Code session into `blocked', `working'
-or `idle'.  A spinning terminal title (`corral-scrape-title') means
-working outright, as in herdr: current Claude Code shows no spinner or
-\"esc to interrupt\" on screen for most of a turn. Otherwise blocked
-wins (it most needs the panel's attention, and a dialog replaces the
-live footer on screen), then working by screen; anything
-else -- the prompt box, a bare shell before Claude starts, an empty
-tail -- is `idle'."
+  "Classify TAIL for a Claude Code session.
+Return `blocked', `working' or `idle'.  A spinning terminal
+title (`corral-scrape-title') means working outright, as in herdr:
+current Claude Code shows no spinner or \"esc to interrupt\" on screen
+for most of a turn.  Otherwise blocked wins (it most needs the panel's
+attention, and a dialog replaces the live footer on screen), then
+working by screen; anything else -- the prompt box, a bare shell before
+Claude starts, an empty tail -- is `idle'."
   (cond
    ((corral-claude--title-working-p corral-scrape-title) 'working)
    ((corral-claude--blocked-p (corral-claude--after-last-rule tail)) 'blocked)

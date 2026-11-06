@@ -36,20 +36,22 @@
 (defvar corral-panel-buffer-name "*corral*")
 
 (defvar corral-panel-window-width 30
-  "Width of the side window `corral-show-panel' opens.  Sized for the
-compact two-line entries this buffer renders, not a table.")
+  "Width of the side window `corral-show-panel' opens.
+Sized for the compact two-line entries this buffer renders, not a
+table.")
 
 (defcustom corral-panel-visible-marker ">"
-  "String shown in the panel's left gutter for a session whose buffer
-is currently visible in some window (on any visible frame).  A session
+  "String shown in the panel's left gutter for a visible session.
+A session is visible when its buffer is shown in some window (on any
+visible frame).  A session
 whose buffer is not on screen gets a blank gutter of the same width,
 so labels stay aligned.  Keep it one character wide for that alignment."
   :type 'string
   :group 'corral)
 
 (defface corral-panel-focused '((t :inherit ansi-color-inverse))
-  "Face for the label of the session whose buffer is in the selected
-window -- the one you are focused on right now, as opposed to merely
+  "Face for the label of the session in the selected window.
+That is the one you are focused on right now, as opposed to merely
 visible (which the gutter marker shows).  Orthogonal to the
 working/blocked/idle state colour, which stays on the state word."
   :group 'corral)
@@ -61,6 +63,7 @@ working/blocked/idle state colour, which stays on the state word."
   (corral-session-mode 1))
 
 (defun corral--state-face (state)
+  "Return the face used to display STATE."
   (pcase state
     ('working 'corral-state-working)
     ('blocked 'corral-state-blocked)
@@ -68,6 +71,7 @@ working/blocked/idle state colour, which stays on the state word."
     (_ 'default)))
 
 (defun corral--format-elapsed (time)
+  "Return a short string for the time elapsed since TIME."
   (let ((secs (float-time (time-subtract (current-time) time))))
     (cond
      ((< secs 60) (format "%ds" (truncate secs)))
@@ -75,8 +79,9 @@ working/blocked/idle state colour, which stays on the state word."
      (t (format "%dh" (truncate (/ secs 3600)))))))
 
 (defun corral--panel-label (session)
-  "Short label for SESSION: <harness-abbrev>[-<variant>]-<suffix>,
-e.g. \"cl-zai-myproject\". Falls back to the tracked buffer's real
+  "Return a short label for SESSION.
+The shape is <harness-abbrev>[-<variant>]-<suffix>, for example
+\"cl-zai-myproject\".  Falls back to the tracked buffer's real
 name when no suffix was recorded (a session registered some way other
 than through `corral--do-launch')."
   (let* ((harness-id (plist-get session :harness))
@@ -91,9 +96,9 @@ than through `corral--do-launch')."
         (if (buffer-live-p buffer) (buffer-name buffer) (symbol-name harness-id))))))
 
 (defun corral--panel-render ()
-  "Redraw the whole panel buffer from `corral--sessions'.  Callers
-handle preserving point/scroll position -- this always starts fresh
-at `point-min'.
+  "Redraw the whole panel buffer from `corral--sessions'.
+Callers handle preserving point/scroll position; this always starts
+fresh at `point-min'.
 
 Each row's left gutter shows `corral-panel-visible-marker' when the
 session's buffer is visible in some window (any visible frame), a
@@ -141,14 +146,15 @@ is re-run from a window-change hook."
     (goto-char (point-min))))
 
 (defun corral--get-panel-buffer ()
+  "Return the panel buffer, creating it in `corral-panel-mode' if needed."
   (or (get-buffer corral-panel-buffer-name)
       (with-current-buffer (get-buffer-create corral-panel-buffer-name)
         (corral-panel-mode)
         (current-buffer))))
 
 (defun corral--refresh-panel ()
-  "Redraw the panel if it exists, preserving which session point/the
-window's scroll was on, so a background state change doesn't yank the
+  "Redraw the panel if it exists, preserving point and scroll.
+Point stays on the same session, so a background state change doesn't yank the
 view out from under someone reading it."
   (let ((buf (get-buffer corral-panel-buffer-name)))
     (when buf
@@ -229,6 +235,7 @@ of clobbering this one."
           (set-window-dedicated-p window t))))))
 
 (defun corral--session-at-point ()
+  "Return (PANE-ID . SESSION) for the row at point, or signal an error."
   (let ((pane-id (get-text-property (point) 'corral-pane-id)))
     (unless pane-id
       (user-error "No session at point"))
@@ -239,7 +246,7 @@ of clobbering this one."
   "Rename the tracked buffer at point in the corral panel.
 Thin wrapper around `rename-buffer' -- the panel label is derived from
 the harness/variant/suffix, not this name, so renaming the underlying
-buffer is purely for your own buffer-list convenience and has no
+buffer is purely for your own `buffer-list' convenience and has no
 effect on what the panel shows."
   (interactive)
   (let* ((entry (corral--session-at-point))

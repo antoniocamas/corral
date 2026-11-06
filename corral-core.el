@@ -39,8 +39,9 @@
   "Face for sessions actively working.")
 
 (defface corral-state-blocked '((t :inherit error))
-  "Face for sessions blocked on user input -- can't proceed without a
-decision from you (e.g.  a tool-permission prompt).  Red, not just
+  "Face for sessions blocked on user input.
+They can't proceed without a decision from you, such as a
+tool-permission prompt.  Red, not just
 orange/warning-colored: this is the state that most needs your
 attention, more urgent than a generic warning.")
 
@@ -53,9 +54,10 @@ attention, more urgent than a generic warning.")
 (defvar corral--pane-counter 0)
 
 (defvar corral-session-change-hook nil
-  "Run after any registry mutation: registration, state change, or
-removal.  The panel and other observers hook in here instead of
-being called directly, so this file stays independent of any UI.")
+  "Hook run after any registry mutation.
+Mutations are registration, state change and removal.  The panel and
+other observers hook in here instead of being called directly, so this
+file stays independent of any UI.")
 
 ;;; Session minor mode (help / discoverability)
 
@@ -199,18 +201,20 @@ buffer."
   "Pane-id of the corral session tracked in this buffer, if any.")
 
 (defun corral--unregister-current-buffer ()
+  "Remove the current buffer's session from the registry."
   (when corral--pane-id
     (remhash corral--pane-id corral--sessions)
     (run-hooks 'corral-session-change-hook)))
 
 ;;;###autoload
 (defun corral-recover-sessions ()
-  "Re-register any live vterm session whose process still carries
-corral's identity properties (see `corral--register') but whose entry
-in `corral--sessions' is gone -- the situation `corral-reload-from-source'
-leaves behind, since `unload-feature' wipes that hash table (and every
-buffer-local variable, including the pane-id one) but has no effect on
-already-running processes or their property lists.
+  "Re-register any live vterm session missing from the registry.
+Such a session's process still carries corral's identity properties
+\(see `corral--register') but its entry in `corral--sessions' is gone,
+the situation `corral-reload-from-source' leaves behind, since
+`unload-feature' wipes that hash table (and every buffer-local variable,
+including the pane-id one) but has no effect on already-running
+processes or their property lists.
 
 Call this once, right after re-`require'ing corral from source.  Each
 recovered session starts back at state `unknown' -- exactly like a
@@ -255,8 +259,8 @@ scrape detection reads the buffer and never the environment."
                              (process-get proc 'corral-suffix)))))))
 
 (defun corral--process-environ-value (pid var)
-  "Return VAR's value from PID's environment via /proc/PID/environ, or
-nil if unreadable or VAR isn't set.
+  "Return VAR's value from PID's environment via /proc/PID/environ.
+Return nil if unreadable or VAR isn't set.
 
 Linux-only -- /proc doesn't exist elsewhere -- but that's the only
 platform corral has ever run on (see AGENTS.md's Environment).  Used to
@@ -287,13 +291,14 @@ killed) -- callers don't need to guard against that themselves."
       (run-hooks 'corral-session-change-hook))))
 
 (defun corral--session-label (pane-id)
-  "Human-readable label for PANE-ID, for messages -- the tracked
-buffer's real name if it's still live, else the pane-id itself."
+  "Return a human-readable label for PANE-ID, for messages.
+It is the tracked buffer's real name if still live, else the pane-id."
   (let* ((session (gethash pane-id corral--sessions))
          (buffer (and session (plist-get session :buffer))))
     (if (buffer-live-p buffer) (buffer-name buffer) pane-id)))
 
 (defun corral--flash-mode-line ()
+  "Briefly flash the mode line in the blocked-state face."
   (let ((cookie (face-remap-add-relative 'mode-line 'corral-state-blocked)))
     (force-mode-line-update)
     (run-at-time 0.2 nil
@@ -302,6 +307,7 @@ buffer's real name if it's still live, else the pane-id itself."
                    (force-mode-line-update)))))
 
 (defun corral--notify-attention (pane-id)
+  "Tell the user that PANE-ID needs input, with a message and a flash."
   (message "corral: %s needs input" (corral--session-label pane-id))
   (corral--flash-mode-line))
 
@@ -331,16 +337,16 @@ here sorts after every listed one."
   :group 'corral)
 
 (defun corral--attention-rank (state)
-  "Numeric priority for STATE per `corral-attention-order' (lower is
-higher attention).  `unknown' ranks as `idle'; an unlisted state sorts
+  "Return the numeric priority of STATE per `corral-attention-order'.
+Lower is higher attention.  `unknown' ranks as `idle'; an unlisted state sorts
 after every listed one."
   (let* ((s (if (eq state 'unknown) 'idle state))
          (pos (cl-position s corral-attention-order)))
     (or pos (length corral-attention-order))))
 
 (defun corral--attention-live-sessions ()
-  "Alist of (PANE-ID . SESSION) for every tracked session whose buffer
-is still live."
+  "Return an alist of (PANE-ID . SESSION) for tracked sessions.
+Only sessions whose buffer is still live are included."
   (let (out)
     (maphash (lambda (id session)
                (when (buffer-live-p (plist-get session :buffer))
@@ -382,8 +388,9 @@ window is neither possible nor wanted."
       pane-id)))
 
 (defun corral--attention-candidates ()
-  "Alist of (BUFFER-NAME . PANE-ID) for every live tracked session, in
-attention order (see `corral--attention-sorted-pane-ids').  Buffer name
+  "Return an alist of (BUFFER-NAME . PANE-ID) for every live session.
+The order is attention order (see `corral--attention-sorted-pane-ids').
+Buffer name
 is the key because it is what the user types to filter; a duplicate
 name is disambiguated with the pane-id so no candidate is ever lost to
 a name collision."
