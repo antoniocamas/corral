@@ -1,0 +1,59 @@
+{
+  "repo_name": "emacs-specs",
+  "architectural_guidelines": [
+    {
+      "doc": "docs/architecture.md"
+    }
+  ],
+  "code_guidelines": [
+    {
+      "doc": ".agents/rules/emacs-lisp.md"
+    }
+  ],
+  "testing_guidelines": [
+    {
+      "doc": ".agents/rules/testing.md"
+    }
+  ],
+  "test_runner": [
+    {
+      "skill": "corral-test"
+    }
+  ],
+  "regression_guidelines": [
+    {
+      "skill": "corral-test"
+    }
+  ],
+  "code_checkers_guidelines": [
+    {
+      "skill": "corral-compile"
+    },
+    {
+      "skill": "corral-lint"
+    }
+  ],
+  "code_checkers_runner": [
+    {
+      "skill": "corral-compile"
+    },
+    {
+      "skill": "corral-lint"
+    }
+  ],
+  "study_fragments": [
+    {
+      "doc": "ai-kit/auctor/lenses-fragment.md"
+    }
+  ],
+  "requirements_fragments": [
+    {
+      "doc": "ai-kit/auctor/requirements-fragment.md"
+    }
+  ],
+  "design_fragments": [
+    {
+      "doc": "ai-kit/auctor/design-fragment.md"
+    }
+  ]
+}

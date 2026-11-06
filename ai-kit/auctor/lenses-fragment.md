@@ -1,0 +1,4 @@
+| Lens | Question it prompts | Price tag |
+|------|---------------------|-----------|
+| **Binding collisions** | Which keys, in which keymaps (global, `C-c` prefix, vterm, major/minor modes the user runs), are already bound, and which would this work package's commands or bindings shadow or be shadowed by? | `corral-show-panel` had to be rebound to `C-c C-o` (1f5d1b0); a binding picked without surveying the live keymaps and the reserved-key conventions risks the same rework, or silently shadowing a user's command |
+| **Help documentation** | What do the current docstrings, Commentary, README/docs and `describe-*` output say about the commands and bindings this work touches, and what stops being true? | Emacs help is the user's only manual for an Emacs package; a command whose docstring, `C-h m` entry or Commentary still describes the old behaviour passes every test yet misleads the user |
