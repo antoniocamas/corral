@@ -4,8 +4,8 @@
 # (see .agents/rules/live-session-safety.md for why that matters).
 #
 # Usage, from the repo root:
-#   ai-kit/scripts/daemon-validate.sh '(corral-harness-get (quote kiro))'
-#   ai-kit/scripts/daemon-validate.sh path/to/checks.el     # a file of forms
+#   scripts/daemon-validate.sh '(corral-harness-get (quote kiro))'
+#   scripts/daemon-validate.sh path/to/checks.el     # a file of forms
 #
 # The form's *return value* comes back on stdout. `princ`/`message`
 # output does NOT survive `emacsclient --eval` (the daemon writes it to

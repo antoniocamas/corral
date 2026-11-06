@@ -1,3 +1,5 @@
+CODENAME: DC-HARNESS-DESIGN-535
+
 # Harness and variant design
 
 - **A harness describes detection only** — how to recognize

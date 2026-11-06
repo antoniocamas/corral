@@ -24,7 +24,7 @@ One `-l` per test file; add a line when a new test file is created.
 
 | Intent | Reference |
 |--------|-----------|
-| Write a corral test (what to test, the stub-and-temp-file pattern) | [references/writing-tests.md](references/writing-tests.md) |
+| Write a corral test | `.agents/rules/testing.md` |
 | Validate a change against a live Emacs, safely | [references/daemon-validation.md](references/daemon-validation.md) |
 
 The compile-clean gate is a separate skill: `corral-compile`.

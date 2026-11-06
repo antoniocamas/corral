@@ -1,7 +1,7 @@
 ;;; compile-check.el --- byte-compile every corral*.el, fail on any warning -*- lexical-binding: t; -*-
 
 ;; Run from the repo root:
-;;   rm -f *.elc && emacs -Q --batch -L . -l ai-kit/scripts/compile-check.el ; rm -f *.elc
+;;   rm -f *.elc && emacs -Q --batch -L . -l scripts/compile-check.el ; rm -f *.elc
 ;;
 ;; Exits non-zero if byte-compilation of any corral*.el emits a
 ;; warning or error, so it is usable as a CI / pre-done gate. The file

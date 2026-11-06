@@ -1,3 +1,5 @@
+CODENAME: SD-ARCHITECTURE-631
+
 # Architecture
 
 Per-file responsibilities. Flat `.el` files at repo root, organized by

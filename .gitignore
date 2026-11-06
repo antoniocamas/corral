@@ -23,3 +23,12 @@ dist/
 # Harness
 .kiro
 .claude
+.agents/
+!.agents/rules/
+CLAUDE.md
+
+#Spec repo
+emacs-specs/
+
+# Lint deps (scripts/lint-bootstrap.el)
+.lint-deps/

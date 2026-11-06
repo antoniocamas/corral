@@ -1,3 +1,5 @@
+CODENAME: SD-INSPIRATION-633
+
 # Inspiration
 
 corral is inspired by [herdr](https://github.com/herdrdev/herdr) —

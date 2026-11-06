@@ -1,3 +1,5 @@
+CODENAME: DC-LIVE-SESSION-SAFETY-536
+
 # Validating against the author's live Emacs
 
 **Never run anything that writes to a real config file, or anything

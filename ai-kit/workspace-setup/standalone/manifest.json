@@ -1,0 +1,13 @@
+{
+  "workspace_type_id": "standalone",
+  "group": "A",
+  "level": "",
+  "repositories_or_subprojects": [
+    {
+      "path": ".",
+      "verdict": "compliant-setup-not-run",
+      "has_accepted_proposal": false
+    }
+  ],
+  "reconciliations": {}
+}

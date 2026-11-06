@@ -1,3 +1,5 @@
+CODENAME: DC-ADDING-A-HARNESS-533
+
 # Adding a new harness: step-by-step recipe
 
 Shipping the `antigravity` harness got several of these steps skipped

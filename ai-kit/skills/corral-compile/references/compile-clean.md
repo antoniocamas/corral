@@ -17,11 +17,11 @@ shell-side loop. Shell word-splitting mangles the `` `corral.*\.el' ``
 regex once any argument needs its own quoting, and silently drops
 `corral.el` itself if the glob requires a hyphen. Both mistakes were
 made and caught writing the original check — hence
-`ai-kit/scripts/compile-check.el` as a committed file.
+`scripts/compile-check.el` as a committed file.
 
 ## What the script does
 
-`ai-kit/scripts/compile-check.el` sets `byte-compile-error-on-warn`,
+`scripts/compile-check.el` sets `byte-compile-error-on-warn`,
 compiles every `corral*.el`, and `kill-emacs 1` if any file warns or
 errors — so it doubles as a CI / pre-done gate. The `rm -f *.elc`
 before and after keeps no `.elc` artifacts in the tree.

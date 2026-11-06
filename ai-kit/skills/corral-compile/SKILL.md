@@ -14,7 +14,7 @@ below — run it before a change is done.
 Run from the repo root:
 
 ```sh
-rm -f *.elc && emacs -Q --batch -L . -l ai-kit/scripts/compile-check.el ; rm -f *.elc
+rm -f *.elc && emacs -Q --batch -L . -l scripts/compile-check.el ; rm -f *.elc
 ```
 
 Exit non-zero, or any `Warning:`/`Error:` line, means a missing

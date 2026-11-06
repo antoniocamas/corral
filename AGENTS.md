@@ -30,6 +30,8 @@ be one itself.
 - `.agents/rules/` — rules indexed below.
 - `test/` — ERT tests.
 - `examples/` — template user config, not part of the installed package.
+- `ai-kit/` — skill sources (`skills/`), AI helper scripts, onboarding tooling.
+- `scripts/` — dev scripts for the package itself (lint).
 
 ## Constraints (bind every task, including read-only ones)
 
@@ -54,11 +56,13 @@ be one itself.
 
 - `.agents/rules/harness-design.md` — Read before adding or modifying a harness or its launch variants
 - `.agents/rules/adding-a-harness.md` — Read before adding a new harness: the step-by-step sequence (files, requires, tests, docs, reload/teardown gotchas), and how to diagnose a reload that doesn't seem to work
+- `.agents/rules/emacs-lisp.md` — Read before writing or editing any `.el` file
 - `.agents/rules/live-session-safety.md` — Read before validating any change against a real Emacs session
-- `.agents/rules/testing.md` — the two mandatory pre-done gates (ERT, compile-clean) and which skill owns each
+- `.agents/rules/testing.md` — Read before writing or changing a test: how corral tests are written
 - `.agents/rules/git-workflow.md`
 
 ## Skills
 
-- `corral-compile/` — byte-compile corral clean; run before a change is done (skill trigger: compile/byte-compile/compiler-warnings)
-- `corral-test/` — run ERT, write a corral test, or validate against a throwaway Emacs daemon (skill trigger: run tests/ERT/write a test/validate against Emacs)
+- `ai-kit/skills/corral-compile/` — byte-compile corral clean; run before a change is done (skill trigger: compile/byte-compile/compiler-warnings)
+- `ai-kit/skills/corral-test/` — run ERT, write a corral test, or validate against a throwaway Emacs daemon (skill trigger: run tests/ERT/write a test/validate against Emacs)
+- `ai-kit/skills/corral-lint/` — run checkdoc and package-lint and fix what they report (skill trigger: lint/checkdoc/package-lint/style check)

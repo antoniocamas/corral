@@ -1,0 +1,53 @@
+{
+  "naming": {
+    "system_docs_folder": "docs"
+  },
+  "compliance": {
+    "concepts": {
+      "architecture": {
+        "state": "fulfilled",
+        "paths": [
+          "docs/architecture.md"
+        ]
+      },
+      "build-recipe": {
+        "state": "fulfilled",
+        "paths": [
+          "ai-kit/skills/corral-compile"
+        ]
+      },
+      "code-checks-recipe": {
+        "state": "fulfilled",
+        "paths": [
+          "ai-kit/skills/corral-compile",
+          "ai-kit/skills/corral-lint"
+        ]
+      },
+      "coding-standards": {
+        "state": "fulfilled",
+        "paths": [
+          ".agents/rules/emacs-lisp.md"
+        ]
+      },
+      "regression-recipe": {
+        "state": "fulfilled",
+        "paths": [
+          "ai-kit/skills/corral-test"
+        ]
+      },
+      "test-recipe": {
+        "state": "fulfilled",
+        "paths": [
+          "ai-kit/skills/corral-test"
+        ]
+      },
+      "test-strategy": {
+        "state": "fulfilled",
+        "paths": [
+          ".agents/rules/testing.md",
+          "ai-kit/skills/corral-test"
+        ]
+      }
+    }
+  }
+}

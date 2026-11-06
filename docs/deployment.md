@@ -1,3 +1,5 @@
+CODENAME: SD-DEPLOYMENT-632
+
 # Deployment
 
 How to install corral, in either of two ways, and keep it up to date.

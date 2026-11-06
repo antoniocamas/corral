@@ -7,8 +7,8 @@ this is the *how*, that is the *why and the boundary*.
 Validate against an isolated throwaway daemon:
 
 ```sh
-ai-kit/scripts/daemon-validate.sh '(corral-harness-get (quote kiro))'
-ai-kit/scripts/daemon-validate.sh path/to/checks.el
+scripts/daemon-validate.sh '(corral-harness-get (quote kiro))'
+scripts/daemon-validate.sh path/to/checks.el
 ```
 
 The script starts a fresh daemon, confirms it is reachable (retrying,
