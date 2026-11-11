@@ -1,5 +1,4 @@
 {
-  "repo_name": "emacs-specs",
   "architectural_guidelines": [
     {
       "doc": "docs/architecture.md"

@@ -26,6 +26,7 @@ dist/
 .agents/
 !.agents/rules/
 CLAUDE.md
+.auctor
 
 #Spec repo
 emacs-specs/
