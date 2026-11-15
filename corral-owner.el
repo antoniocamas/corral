@@ -1,0 +1,273 @@
+;;; corral-owner.el --- which session owns a file -*- lexical-binding: t; -*-
+
+;; Copyright (C) 2026  Antonio Camas
+
+;; This program is free software: you can redistribute it and/or modify
+;; it under the terms of the GNU General Public License as published by
+;; the Free Software Foundation, either version 3 of the License, or
+;; (at your option) any later version.
+
+;; This program is distributed in the hope that it will be useful,
+;; but WITHOUT ANY WARRANTY; without even the implied warranty of
+;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+;; GNU General Public License for more details.
+
+;; You should have received a copy of the GNU General Public License
+;; along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+;;; Commentary:
+
+;; Decides which live session a file belongs to.  By default a file
+;; belongs to the deepest session whose real directory contains it;
+;; sessions tied in one folder own nothing under it.  The reviewer can
+;; assign a file or a whole folder to a session; the most specific
+;; assignment wins and beats the default.  Assignments live in memory
+;; and end when their session closes.
+;;
+;; Ownership is computed from the sessions live at the moment of the
+;; call and is never stored, except for the assignments themselves.
+
+;;; Code:
+
+(require 'cl-lib)
+(require 'subr-x)
+(require 'tabulated-list)
+(require 'corral-core)
+(require 'corral-comments)
+
+(defvar corral-owner--assignments nil
+  "Alist of (PATH . PANE-ID) of real paths assigned to sessions.
+A PATH ending in a slash is a folder, any other is one file.")
+
+;;;; Default ownership
+
+(defun corral-owner--session-directory (session)
+  "Return the real directory of SESSION, with a trailing slash, or nil."
+  (let ((buf (plist-get session :buffer)))
+    (when (buffer-live-p buf)
+      (file-name-as-directory
+       (file-truename (buffer-local-value 'default-directory buf))))))
+
+(defun corral-owner-default (file &optional sessions)
+  "Return the default owner of FILE among SESSIONS.
+SESSIONS is an alist of (PANE-ID . SESSION), by default the live ones.
+The result is (owned . PANE-ID) for the one deepest session whose real
+directory contains FILE, (tied . PANE-IDS) when several share that
+deepest directory, or (none).  A tie never falls to a shallower
+session.  Nothing is stored."
+  (let* ((true (file-truename file))
+         (hits (cl-loop for (id . session) in (or sessions
+                                                  (corral-live-sessions))
+                        for dir = (corral-owner--session-directory session)
+                        when (and dir (string-prefix-p dir true))
+                        collect (cons id dir)))
+         (deepest (cl-loop for h in hits maximize (length (cdr h))))
+         (best (cl-remove-if-not (lambda (h) (= (length (cdr h)) deepest))
+                                 hits)))
+    (cond ((null hits) (list 'none))
+          ((null (cdr best)) (cons 'owned (car (car best))))
+          (t (cons 'tied (mapcar #'car best))))))
+
+;;;; Assignments
+
+(defun corral-owner--live-ids (sessions)
+  "Return the pane-ids of SESSIONS, by default the live sessions."
+  (mapcar #'car (or sessions (corral-live-sessions))))
+
+(defun corral-owner-of-file (file &optional sessions assignments)
+  "Return the owner of FILE as (owned . PANE-ID), (tied . IDS) or (none).
+The most specific assignment in ASSIGNMENTS (default
+`corral-owner--assignments') whose session is live in SESSIONS wins,
+a file beating its folder and a folder its parent; with none, the
+default ownership of `corral-owner-default' applies."
+  (let* ((true (file-truename file))
+         (live (corral-owner--live-ids sessions))
+         (best nil))
+    (dolist (a (or assignments corral-owner--assignments))
+      (let ((path (car a)))
+        (when (and (member (cdr a) live)
+                   (if (string-suffix-p "/" path)
+                       (string-prefix-p path true)
+                     (string= path true))
+                   (or (null best) (> (length path) (length (car best)))))
+          (setq best a))))
+    (if best (cons 'owned (cdr best))
+      (corral-owner-default file sessions))))
+
+(defun corral-owner--levels (file)
+  "Return the paths at which FILE can be assigned, most specific first.
+That is FILE itself, then each ancestor directory up to the root."
+  (let* ((true (file-truename file))
+         (levels (list true))
+         (dir (file-name-directory true)))
+    (while dir
+      (push dir levels)
+      (let ((parent (file-name-directory (directory-file-name dir))))
+        (setq dir (and parent (not (equal parent dir)) parent))))
+    (nreverse levels)))
+
+(defun corral-owner--assign (path pane-id)
+  "Store the assignment of PATH to PANE-ID, replacing any for PATH."
+  (setq corral-owner--assignments
+        (cons (cons path pane-id)
+              (cl-remove path corral-owner--assignments
+                         :key #'car :test #'equal))))
+
+(defun corral-owner--session-name (pane-id)
+  "Return the buffer name of session PANE-ID, or PANE-ID itself."
+  (let ((buf (corral-session-get pane-id :buffer)))
+    (if (buffer-live-p buf) (buffer-name buf) pane-id)))
+
+(defun corral-owner--read-session (&optional prompt)
+  "Ask for a live session with PROMPT and return its pane-id, or nil."
+  (let ((candidates (corral--attention-candidates)))
+    (unless candidates (user-error "No live corral session"))
+    (let* ((completion-extra-properties
+            (list :annotation-function
+                  (lambda (name)
+                    (let ((state (corral-session-get
+                                  (cdr (assoc name candidates)) :state)))
+                      (if state (format "  %s" state) "")))))
+           (choice (condition-case nil
+                       (completing-read (or prompt "Session: ")
+                                        (mapcar #'car candidates) nil t)
+                     (quit nil))))
+      (and choice (not (string-empty-p choice))
+           (cdr (assoc choice candidates))))))
+
+(defun corral-owner--read-level (file)
+  "Ask at which level of FILE to assign and return the path, or nil."
+  (let* ((levels (corral-owner--levels file))
+         (named (mapcar (lambda (p) (cons (abbreviate-file-name p) p)) levels))
+         (choice (condition-case nil
+                     (completing-read "Assign level: " named nil t)
+                   (quit nil))))
+    (and choice (not (string-empty-p choice))
+         (cdr (assoc choice named)))))
+
+(defun corral-owner--offer (file)
+  "Ask for a level of FILE and a session, store the assignment, return the id.
+Return nil, storing nothing, when either question is cancelled."
+  (let* ((level (corral-owner--read-level file))
+         (id (and level (corral-owner--read-session
+                         (format "Assign %s to session: "
+                                 (abbreviate-file-name level))))))
+    (when id
+      (corral-owner--assign level id)
+      id)))
+
+(defun corral-owner-ensure (file)
+  "Return the pane-id owning FILE, asking the reviewer when it has none.
+When FILE has no owner or a tie, offer the levels and the live
+sessions, store the choice and return the session.  Return nil when
+the offer is cancelled."
+  (let ((owner (corral-owner-of-file file)))
+    (if (eq (car owner) 'owned) (cdr owner)
+      (corral-owner--offer file))))
+
+;;;###autoload
+(defun corral-comment-assign-owner ()
+  "Assign this file, or a folder above it, to a live session.
+Pick a level, then a session.  Needs a buffer visiting a file.  Sends
+nothing.  The most specific assignment wins and it ends when the
+session closes."
+  (interactive)
+  (unless buffer-file-name
+    (user-error "Assigning needs a buffer visiting a file"))
+  (let ((id (corral-owner--offer buffer-file-name)))
+    (when id
+      (message "Assigned to %s" (corral-owner--session-name id)))
+    id))
+
+;;;; List of assignments
+
+(defvar corral-owner-assignments-mode-map
+  (let ((map (make-sparse-keymap)))
+    (set-keymap-parent map tabulated-list-mode-map)
+    map)
+  "Keymap of `corral-owner-assignments-mode'.")
+
+(define-derived-mode corral-owner-assignments-mode tabulated-list-mode
+  "Corral-assignments"
+  "Major mode listing the assignments of files and folders to sessions."
+  (setq tabulated-list-format
+        [("" 4 nil) ("Path" 50 t) ("Session" 24 t) ("Kind" 6 t)]))
+
+(defun corral-owner--button (label help action)
+  "Return LABEL as a button showing HELP and running ACTION when clicked."
+  (let ((map (make-sparse-keymap)))
+    (define-key map [mouse-1] action)
+    (propertize label 'keymap map 'mouse-face 'highlight 'help-echo help)))
+
+(defun corral-owner--list-entry (assignment)
+  "Return the tabulated-list entry of ASSIGNMENT, a (PATH . PANE-ID)."
+  (let ((path (car assignment)))
+    (list path
+          (vector
+           (concat
+            (corral-owner--button
+             "✎" "Assign this path to another session"
+             (lambda () (interactive)
+               (when-let* ((id (corral-owner--read-session
+                                "Change to session: ")))
+                 (corral-owner--assign path id))
+               (corral-comment-list-assignments)))
+            " "
+            (corral-owner--button
+             "✕" "Remove this assignment"
+             (lambda () (interactive)
+               (setq corral-owner--assignments
+                     (cl-remove path corral-owner--assignments
+                                :key #'car :test #'equal))
+               (corral-comment-list-assignments))))
+           (abbreviate-file-name path)
+           (corral-owner--session-name (cdr assignment))
+           (if (string-suffix-p "/" path) "folder" "file")))))
+
+;;;###autoload
+(defun corral-comment-list-assignments ()
+  "List the assignments of files and folders to sessions.
+Each row has a button to change its session and one to remove it.
+Closing no session.  Say so, and show nothing, when there are none."
+  (interactive)
+  (corral-owner--prune)
+  (if (null corral-owner--assignments)
+      (progn
+        (when-let* ((buf (get-buffer "*corral-assignments*")))
+          (kill-buffer buf))
+        (message "No assignments"))
+    (with-current-buffer (get-buffer-create "*corral-assignments*")
+      (corral-owner-assignments-mode)
+      (setq tabulated-list-entries
+            (mapcar #'corral-owner--list-entry corral-owner--assignments))
+      (tabulated-list-init-header)
+      (tabulated-list-print)
+      (display-buffer (current-buffer)))))
+
+;;;; Closing sessions
+
+(defun corral-owner--prune (&rest _)
+  "Drop every assignment whose session is no longer live."
+  (let ((live (corral-owner--live-ids nil)))
+    (setq corral-owner--assignments
+          (cl-remove-if-not (lambda (a) (member (cdr a) live))
+                            corral-owner--assignments))))
+
+(add-hook 'corral-session-change-hook #'corral-owner--prune)
+
+;;;; Wiring into comments
+
+(defun corral-owner--label (file)
+  "Return the name of the session owning FILE, for the comments list."
+  (let ((owner (corral-owner-of-file file)))
+    (pcase (car owner)
+      ('owned (corral-owner--session-name (cdr owner)))
+      ('tied "tied")
+      (_ "none"))))
+
+(define-key corral-comments-map "o" #'corral-comment-assign-owner)
+(define-key corral-comments-map "O" #'corral-comment-list-assignments)
+(setq corral-comments-owner-function #'corral-owner--label)
+
+(provide 'corral-owner)
+;;; corral-owner.el ends here

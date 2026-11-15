@@ -359,5 +359,37 @@ buffer-local, enabled only where corral turns it on."
         (should (eq (key-binding (kbd "C-c C-SPC")) 'corral-switch-to-attention))
         (should (eq (key-binding (kbd "C-c C-o")) 'corral-show-panel))))))
 
+(ert-deftest corral-core-test-session-directory-resolves-symlink ()
+  "A session reached through a symlink reports the real path with a slash."
+  (corral-core-test--with-clean-registry
+    (let* ((root (file-truename (make-temp-file "corral-dir" t)))
+           (real (expand-file-name "real" root))
+           (link (expand-file-name "link" root)))
+      (unwind-protect
+          (progn
+            (make-directory real)
+            (make-symbolic-link real link)
+            (let ((b (mk "s")))
+              (with-current-buffer b (setq default-directory (concat link "/")))
+              (corral-core-test--register-with-state "s" b 'idle)
+              (should (equal (corral-session-directory "s")
+                             (file-name-as-directory real)))
+              (should (eq (corral-session-get "s" :buffer) b))
+              (should (eq (corral-session-get "s" :state) 'idle))
+              (should (eq (corral-session-get "s" :harness) 'claude))))
+        (delete-directory root t)))))
+
+(ert-deftest corral-core-test-session-accessors-nil-when-gone ()
+  "A killed buffer or unknown pane-id yields nil and drops out of the list."
+  (corral-core-test--with-clean-registry
+    (let ((live (mk "live")) (dead (mk "dead")))
+      (corral-core-test--register-with-state "live" live 'idle)
+      (corral-core-test--register-with-state "dead" dead 'idle)
+      (kill-buffer dead)
+      (should-not (corral-session-directory "dead"))
+      (should-not (corral-session-directory "nope"))
+      (should-not (corral-session-get "nope" :buffer))
+      (should (equal (mapcar #'car (corral-live-sessions)) '("live"))))))
+
 (provide 'corral-core-tests)
 ;;; corral-core-tests.el ends here

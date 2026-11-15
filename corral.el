@@ -50,6 +50,8 @@
 (require 'corral-scrape)
 (require 'corral-antigravity)
 (require 'corral-kiro)
+(require 'corral-comments)
+(require 'corral-owner)
 
 (provide 'corral)
 ;;; corral.el ends here

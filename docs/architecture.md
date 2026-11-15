@@ -17,6 +17,9 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   `corral-reload-from-source`) has wiped `corral--sessions` and every
   buffer-local variable out from under an otherwise-untouched vterm
   buffer -- see the "Reload vs. persistence" note below.
+  Public readers for other files: `corral-live-sessions`,
+  `corral-session-get` and `corral-session-directory` (the session's
+  real directory, never stored).
   Also `corral-switch-to-attention`, ordering candidates by attention
   (`corral-attention-order`). Plain `completing-read` on purpose,
   keeping this file UI-agnostic like the rest of core. Lives here, not
@@ -53,7 +56,9 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   otherwise discards it.
 - `corral-harness.el` — the `corral-harness` struct, the variant table
   (`corral-harness-add-variant`), `corral--do-launch`,
-  `corral--project-root-name`. Also the launch entry points
+  `corral--project-root-name`. The struct also has optional
+  `prompt-state` and `paste-placeholder` slots (detection of an empty or
+  drafted prompt; nil by default). Also the launch entry points
   `corral-launch` (a completion dispatcher over every variant) and
   `corral-launch-map` (a prefix keymap), whose keys are generated from
   the registered harnesses rather than hardcoded -- rebuilt by
@@ -98,6 +103,19 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   kiro.toml's OSC-title/progress working rules: those match terminal
   escape sequences, not rendered buffer text, and corral's scrape
   strategy only ever sees the buffer tail.
+- `corral-comments.el` — review comments over any file-visiting buffer:
+  the comment store (in memory, overlays, global numbering), note and
+  fringe rendering, add/edit/delete/next/previous/list commands,
+  anchoring after a file changes on disk (stale and re-anchor),
+  `corral-comments-mode` and the prefix map `corral-comments-map`. It
+  knows nothing about sessions.
+- `corral-owner.el` — which session owns a file: `corral-owner-default`
+  (deepest live session whose real directory contains it; sessions tied
+  in one folder own nothing), assignments of a file or folder to a
+  session (`corral-owner-of-file`, `corral-owner-ensure`,
+  `corral-comment-assign-owner`, `corral-comment-list-assignments`),
+  pruned on `corral-session-change-hook` when a session closes. Binds
+  `o` and `O` in `corral-comments-map`. Assignments are in memory only.
 - `test/` — ERT tests, kept out of MELPA's default glob on purpose.
 - `examples/setup-corral.el.example` — template user config
   (installation, registering launch variants), kept out of the

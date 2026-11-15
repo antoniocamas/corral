@@ -44,7 +44,9 @@
   abbrev        ; short display prefix for the panel, e.g. "cl" for claude
   strategy      ; 'scrape
   classifier    ; function (tail-string -> state symbol)
-  tail-chars)   ; override `corral-vterm-tail-chars' if needed
+  tail-chars    ; override `corral-vterm-tail-chars' if needed
+  prompt-state  ; nil or function (tail point-offset -> `empty', `draft' or nil)
+  paste-placeholder) ; nil or function (line-count -> regexp of a collapsed paste)
 
 (defvar corral--harnesses (make-hash-table :test 'eq)
   "Harness id -> `corral-harness' struct.")

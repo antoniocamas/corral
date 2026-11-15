@@ -126,5 +126,22 @@ loudly here instead of offering a launcher that can never work."
       (should (= (hash-table-count corral--variants) before))
       (should-not (fboundp 'corral-launch-no-such-harness)))))
 
+(ert-deftest corral-harness-test-prompt-slots-default-nil ()
+  "A harness built without the prompt slots reads nil for both."
+  (let ((h (make-corral-harness :id 'x :abbrev "x" :strategy 'scrape
+                                :classifier #'ignore)))
+    (should-not (corral-harness-prompt-state h))
+    (should-not (corral-harness-paste-placeholder h))))
+
+(ert-deftest corral-harness-test-prompt-slots-hold-functions ()
+  "A harness built with the prompt slots returns them."
+  (let* ((ps (lambda (_tail _off) 'empty))
+         (pp (lambda (_n) "x"))
+         (h (make-corral-harness :id 'x :abbrev "x" :strategy 'scrape
+                                 :classifier #'ignore
+                                 :prompt-state ps :paste-placeholder pp)))
+    (should (eq (corral-harness-prompt-state h) ps))
+    (should (eq (corral-harness-paste-placeholder h) pp))))
+
 (provide 'corral-harness-tests)
 ;;; corral-harness-tests.el ends here

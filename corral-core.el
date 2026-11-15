@@ -344,7 +344,7 @@ after every listed one."
          (pos (cl-position s corral-attention-order)))
     (or pos (length corral-attention-order))))
 
-(defun corral--attention-live-sessions ()
+(defun corral-live-sessions ()
   "Return an alist of (PANE-ID . SESSION) for tracked sessions.
 Only sessions whose buffer is still live are included."
   (let (out)
@@ -353,6 +353,20 @@ Only sessions whose buffer is still live are included."
                  (push (cons id session) out)))
              corral--sessions)
     out))
+
+(defun corral-session-get (pane-id key)
+  "Return KEY (`:buffer', `:harness' or `:state') of session PANE-ID.
+Return nil when PANE-ID is not tracked."
+  (plist-get (gethash pane-id corral--sessions) key))
+
+(defun corral-session-directory (pane-id)
+  "Return the real directory of session PANE-ID, with a trailing slash.
+It is the `file-truename' of the session buffer's `default-directory',
+read at call time.  Return nil when the session or its buffer is gone."
+  (let ((buf (corral-session-get pane-id :buffer)))
+    (when (buffer-live-p buf)
+      (file-name-as-directory
+       (file-truename (buffer-local-value 'default-directory buf))))))
 
 (defun corral--attention-sorted-pane-ids ()
   "Live tracked pane-ids in attention order.
@@ -363,7 +377,7 @@ within a tier -- the session that most recently entered that state,
 whose context is freshest in your mind, comes up first."
   (mapcar
    #'car
-   (sort (corral--attention-live-sessions)
+   (sort (corral-live-sessions)
          (lambda (a b)
            (let ((ra (corral--attention-rank (plist-get (cdr a) :state)))
                  (rb (corral--attention-rank (plist-get (cdr b) :state))))

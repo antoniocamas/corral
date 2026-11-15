@@ -15,6 +15,8 @@ emacs -Q --batch -L . \
   -l test/corral-claude-tests.el -l test/corral-scrape-tests.el \
   -l test/corral-antigravity-tests.el -l test/corral-kiro-tests.el \
   -l test/corral-harness-tests.el -l test/corral-panel-tests.el \
+  -l test/corral-comments-tests.el \
+  -l test/corral-owner-tests.el \
   -f ert-run-tests-batch-and-exit
 ```
 
