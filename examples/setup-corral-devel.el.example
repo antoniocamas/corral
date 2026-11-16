@@ -64,8 +64,8 @@ raw `git' merge skips package-vc's recompile step, and Emacs prefers
 a stale .elc over a newer .el (warning only), so without this newly
 merged code -- say, a just-added harness -- would silently never
 load."
-  (let ((dir (ignore-errors
-               (package-vc--checkout-dir (cadr (assq 'corral package-alist))))))
+  (let ((dir (let ((desc (cadr (assq 'corral package-alist))))
+               (and desc (package-desc-dir desc)))))
     (when (and dir (file-directory-p (expand-file-name ".git" dir)))
       ;; load-path too: byte-compile-file evaluates each file's
       ;; top-level `require's, and this runs before the package has

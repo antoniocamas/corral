@@ -462,10 +462,30 @@ Wrap to the first one after the last.  Needs a buffer visiting a file."
 
 ;;;; The list
 
+(defun corral-comments-print-list (refresh legend)
+  "Print `tabulated-list-entries' with the key LEGEND below the rows.
+LEGEND is a list of (KEYS . DESCRIPTION) strings.  REFRESH is the
+command that rebuilds the list; `revert-buffer' runs it, so the legend
+survives a refresh."
+  (tabulated-list-init-header)
+  (tabulated-list-print)
+  (setq-local revert-buffer-function (lambda (&rest _) (funcall refresh)))
+  (let ((inhibit-read-only t))
+    (save-excursion
+      (goto-char (point-max))
+      (insert (propertize
+               (concat "\n"
+                       (mapconcat (lambda (e) (format "%-9s %s" (car e) (cdr e)))
+                                  legend "\n")
+                       "\n")
+               'face 'shadow)))))
+
 (defvar corral-comments-list-mode-map
   (let ((map (make-sparse-keymap)))
     (set-keymap-parent map tabulated-list-mode-map)
     (define-key map (kbd "RET") #'corral-comments-list-jump)
+    (define-key map "e" #'corral-comments-list-edit)
+    (define-key map "d" #'corral-comments-list-delete)
     (define-key map [mouse-1] #'corral-comments-list-jump)
     map)
   "Keymap of `corral-comments-list-mode'.")
@@ -478,23 +498,24 @@ Wrap to the first one after the last.  Needs a buffer visiting a file."
         [("" 6 nil) ("" 4 nil) ("File" 16 t) ("Line" 5 t)
          ("Owner" 12 t) ("Comment" 0 nil)]))
 
-(defun corral-comments--list-button (label help action)
-  "Return LABEL as a button showing HELP and running ACTION when clicked."
-  (let ((map (make-sparse-keymap)))
-    (define-key map [mouse-1] action)
-    (propertize label 'keymap map 'mouse-face 'highlight 'help-echo help)))
+(defun corral-comments-button (label help action)
+  "Return LABEL as a button showing HELP and calling ACTION when pushed."
+  (make-text-button label nil
+                    'action (lambda (_button) (funcall action))
+                    'help-echo help
+                    'follow-link t))
 
 (defun corral-comments--list-buttons (comment)
   "Return the edit and delete buttons of COMMENT."
   (concat
-   (corral-comments--list-button
+   (corral-comments-button
     "✎" "Edit this comment"
-    (lambda () (interactive)
+    (lambda ()
       (corral-comment-edit comment) (corral-comment-list)))
    " "
-   (corral-comments--list-button
+   (corral-comments-button
     "✕" "Delete this comment"
-    (lambda () (interactive)
+    (lambda ()
       (corral-comment-delete comment) (corral-comment-list)))))
 
 (defun corral-comments--list-entry (comment)
@@ -528,9 +549,28 @@ It only reads comments; it never modifies a file."
     (corral-comments-list-mode)
     (setq tabulated-list-entries
           (mapcar #'corral-comments--list-entry (corral-comments-all)))
-    (tabulated-list-init-header)
-    (tabulated-list-print)
+    (corral-comments-print-list
+     #'corral-comment-list
+     '(("RET" . "jump to the comment")
+       ("e" . "edit the comment")
+       ("d" . "delete the comment")
+       ("g" . "refresh")
+       ("q" . "close")))
     (display-buffer (current-buffer))))
+
+(defun corral-comments-list-edit ()
+  "Edit the comment on the current row of the list."
+  (interactive)
+  (corral-comment-edit
+   (or (tabulated-list-get-id) (user-error "No comment on this line")))
+  (corral-comment-list))
+
+(defun corral-comments-list-delete ()
+  "Delete the comment on the current row of the list."
+  (interactive)
+  (corral-comment-delete
+   (or (tabulated-list-get-id) (user-error "No comment on this line")))
+  (corral-comment-list))
 
 (defun corral-comments-list-jump (&optional event)
   "Show the comment on the current row of the list.

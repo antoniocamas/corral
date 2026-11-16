@@ -193,11 +193,48 @@ Claude starts, an empty tail -- is `idle'."
     'working)
    (t 'idle)))
 
+(defconst corral-claude--prompt-line-regexp "^❯[ \u00a0]"
+  "Regexp for the first line of the prompt box: the marker, then a space.
+Claude Code draws a no-break space after the marker.")
+
+(defun corral-claude--prompt-state (tail point-offset)
+  "Return the prompt state of a Claude Code screen: `empty', `draft' or nil.
+TAIL is the screen text and POINT-OFFSET the cursor's offset in it, or
+nil.  The prompt is the last line starting with the prompt marker.
+Its box ends at the next horizontal rule.  A cursor at the start of
+the text reads `empty', which covers the placeholder and a grey
+suggestion alike; a cursor further on inside the box reads `draft'.
+Nil when there is no prompt line or the cursor is not in its box.  A
+draft whose cursor sits at its start reads as `empty'."
+  (let ((pos nil) (i 0))
+    (while (string-match corral-claude--prompt-line-regexp tail i)
+      (setq pos (match-beginning 0)
+            i (1+ pos)))
+    (when (and pos point-offset)
+      (let* ((text-start (+ pos 2))
+             (eol (or (string-match "\n" tail pos) (length tail)))
+             (box-end (or (string-match corral-claude--rule-regexp tail eol)
+                          (length tail)))
+             (blank (string-empty-p
+                     (string-trim (substring tail (min text-start eol) eol)))))
+        (cond ((or (< point-offset pos) (> point-offset box-end)) nil)
+              ((or (<= point-offset text-start)
+                   (and blank (<= point-offset eol)))
+               'empty)
+              (t 'draft))))))
+
+(defun corral-claude--paste-placeholder (line-count)
+  "Return the regexp of the collapsed paste of LINE-COUNT lines.
+Claude Code counts the newlines, one less than the lines."
+  (format "\\[Pasted text #[0-9]+ \\+%d lines\\]" (1- line-count)))
+
 (corral-harness-register
  (make-corral-harness :id 'claude
                        :abbrev "cl"
                        :strategy 'scrape
-                       :classifier #'corral-claude--classify))
+                       :classifier #'corral-claude--classify
+                       :prompt-state #'corral-claude--prompt-state
+                       :paste-placeholder #'corral-claude--paste-placeholder))
 
 (corral-harness-add-variant 'claude nil "claude")
 

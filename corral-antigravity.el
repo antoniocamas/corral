@@ -154,11 +154,39 @@ row left in scrollback must not keep the session `blocked'."
       'idle)
      (t 'idle))))
 
+(defconst corral-antigravity--prompt-region-lines 12
+  "Number of bottom non-empty lines searched for the prompt line.")
+
+(defun corral-antigravity--prompt-state (tail _point-offset)
+  "Return the prompt state of an Antigravity screen: `empty', `draft' or nil.
+TAIL is the screen text.  The prompt is the last of the bottom lines
+that is `>' alone or starts with `> ' and is not a numbered dialog
+option; any text after it reads `draft', none `empty'.  Nil when no
+such line is shown.  The cursor is not needed."
+  (let* ((lines (split-string
+                 (corral-scrape-bottom-non-empty-lines
+                  tail corral-antigravity--prompt-region-lines)
+                 "\n"))
+         (line (cl-find-if (lambda (l)
+                                  (and (string-match-p "\\`>\\(?: \\|\\'\\)" l)
+                                       (not (string-match-p
+                                             "\\`> [0-9]+\\." l))))
+                           lines :from-end t)))
+    (when line
+      (if (string-empty-p (string-trim (substring line 1))) 'empty 'draft))))
+
+(defun corral-antigravity--paste-placeholder (line-count)
+  "Return the regexp of the collapsed paste of LINE-COUNT lines."
+  (format "\\[Pasted text #[0-9]+ \\+%d lines\\]" line-count))
+
 (corral-harness-register
  (make-corral-harness :id 'antigravity
                        :abbrev "ag"
                        :strategy 'scrape
-                       :classifier #'corral-antigravity--classify))
+                       :classifier #'corral-antigravity--classify
+                       :prompt-state #'corral-antigravity--prompt-state
+                       :paste-placeholder
+                       #'corral-antigravity--paste-placeholder))
 
 (corral-harness-add-variant 'antigravity nil "agy")
 

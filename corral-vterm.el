@@ -29,6 +29,7 @@
 (require 'vterm nil t)
 (declare-function vterm "vterm" (&optional buffer-name))
 (declare-function vterm-send-string "vterm" (string &optional paste-p))
+(declare-function vterm-reset-cursor-point "vterm" ())
 
 (defcustom corral-vterm-tail-chars 20000
   "Number of trailing characters of a tracked buffer to scan.
@@ -95,6 +96,27 @@ of BUFFER's text, or nil if BUFFER isn't live."
       (let* ((end (point-max))
              (start (max (point-min) (- end (or chars corral-vterm-tail-chars)))))
         (buffer-substring-no-properties start end)))))
+
+;; The one place text enters a prompt.  It never sends a return, an
+;; Escape or any accept key, so a fill can never submit.
+(defun corral--vterm-fill (buffer text)
+  "Paste TEXT into the prompt of the vterm BUFFER, submitting nothing.
+Send one bracketed paste and no other key."
+  (with-current-buffer buffer
+    (vterm-send-string text t)))
+
+(defun corral--vterm-cursor-offset (buffer &optional chars)
+  "Return the terminal cursor's offset inside BUFFER's tail, or nil.
+The tail is the last CHARS characters (default `corral-vterm-tail-chars'),
+as `corral--buffer-tail' returns.  Nil when the cursor lies outside it."
+  (when (buffer-live-p buffer)
+    (with-current-buffer buffer
+      (let* ((end (point-max))
+             (start (max (point-min)
+                         (- end (or chars corral-vterm-tail-chars))))
+             (cursor (save-excursion (vterm-reset-cursor-point))))
+        (and (integerp cursor) (>= cursor start) (<= cursor end)
+             (- cursor start))))))
 
 (provide 'corral-vterm)
 ;;; corral-vterm.el ends here

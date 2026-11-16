@@ -37,8 +37,16 @@
 ;;   M-x corral-show-panel
 ;;   M-x corral-launch-claude
 ;;
-;; See README.md for the full picture, and how to register your own
-;; launch variants (wrapper scripts, extra flags) from your own config.
+;; Review comments: with `corral-comments-mode' on, add a comment on a
+;; region or a line of a file buffer, then send the pending ones to the
+;; session that owns the file.  A file is owned by the session whose
+;; directory contains it; where there is none, you assign one.  Sending
+;; fills that session's prompt and never submits it: you read the
+;; message and press RET yourself.  corral binds no key itself;
+;; `corral-comments-map' is a prefix map for you to bind.
+;;
+;; See examples/setup-corral.el.example for a short setup to copy: how
+;; to install, register launch variants and bind keys.
 
 ;;; Code:
 
@@ -52,6 +60,7 @@
 (require 'corral-kiro)
 (require 'corral-comments)
 (require 'corral-owner)
+(require 'corral-send)
 
 (provide 'corral)
 ;;; corral.el ends here

@@ -122,6 +122,32 @@ strategy."
              corral--sessions)
     result))
 
+(defun corral-scrape--classify-session (session)
+  "Classify SESSION's live screen now.
+Return (STATE . TAIL), STATE nil when the harness has no classifier,
+the buffer is dead or the classifier gives none.  The terminal title
+is bound to `corral-scrape-title' for the classifier."
+  (let* ((harness (corral-harness-get (plist-get session :harness)))
+         (buffer (plist-get session :buffer))
+         (classifier (and harness (corral-harness-classifier harness))))
+    (when (and classifier (buffer-live-p buffer))
+      (let* ((tail (corral--buffer-tail
+                    buffer (corral-harness-tail-chars harness)))
+             (state (and tail
+                         (let ((corral-scrape-title
+                                (buffer-local-value
+                                 'corral-vterm-title buffer)))
+                           (funcall classifier tail)))))
+        (cons state tail)))))
+
+(defun corral-scrape-state-now (pane-id)
+  "Return the state of session PANE-ID classified from its screen now.
+Unlike the stored `:state', which is as old as the last tick, this
+reads the live tail.  Nil when the session is unknown, its buffer is
+dead or the classifier gives no answer."
+  (let ((session (gethash pane-id corral--sessions)))
+    (and session (car (corral-scrape--classify-session session)))))
+
 (defun corral-scrape--tick ()
   "Scan the tail of every scrape-strategy session.
 Report a state change via `corral--set-state', plus
@@ -138,19 +164,11 @@ the whole timer down, so it is caught, logged, and skipped."
     (condition-case err
         (let* ((pane-id (car entry))
                (session (cdr entry))
-               (harness (corral-harness-get (plist-get session :harness)))
-               (buffer (plist-get session :buffer))
-               (classifier (corral-harness-classifier harness))
-               (tail-chars (corral-harness-tail-chars harness)))
-          (when (and classifier (buffer-live-p buffer))
-            (let* ((tail (corral--buffer-tail buffer tail-chars))
-                   (state (and tail
-                               (let ((corral-scrape-title
-                                      (buffer-local-value
-                                       'corral-vterm-title buffer)))
-                                 (funcall classifier tail))))
-                   (previous (plist-get session :state)))
-              (corral-scrape--log pane-id state tail)
+               (result (corral-scrape--classify-session session)))
+          (when result
+            (let ((state (car result))
+                  (previous (plist-get session :state)))
+              (corral-scrape--log pane-id state (cdr result))
               (when (and state (not (eq state previous)))
                 (corral--set-state pane-id state)
                 (when (eq state 'blocked)

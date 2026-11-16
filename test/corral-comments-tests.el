@@ -274,6 +274,38 @@
             (should (= (line-number-at-pos) 2))))
         (kill-buffer "*corral-comments*")))))
 
+(ert-deftest corral-comments-test-list-legend-and-row-keys ()
+  (corral-comments-test--with-clean
+    (let ((a (corral-comments-test--file "a.txt" "x\ny")))
+      (corral-comments-test--add-line a 1 "first")
+      (save-window-excursion
+        (corral-comment-list)
+        (with-current-buffer "*corral-comments*"
+          (should (save-excursion (goto-char (point-max))
+                                  (search-backward "delete the comment" nil t)))
+          (should (eq (key-binding "d") 'corral-comments-list-delete))
+          (goto-char (point-min))
+          (corral-comments-list-delete)
+          (should-not (corral-comments-all)))
+        (kill-buffer "*corral-comments*")))))
+
+(ert-deftest corral-comments-test-list-buttons-are-buttons ()
+  (corral-comments-test--with-clean
+    (let ((a (corral-comments-test--file "a.txt" "x\ny")))
+      (corral-comments-test--add-line a 1 "first")
+      (save-window-excursion
+        (corral-comment-list)
+        (with-current-buffer "*corral-comments*"
+          (goto-char (point-min))
+          (search-forward "✕")
+          (backward-char)
+          (should (button-at (point)))
+          (should (eq (key-binding [mouse-2] nil nil (point)) 'push-button))
+          (push-button)
+          (should-not (corral-comments-all)))
+        (when (get-buffer "*corral-comments*")
+          (kill-buffer "*corral-comments*"))))))
+
 (ert-deftest corral-comments-test-commands-have-docstrings ()
   (dolist (f '(corral-comment-add corral-comment-edit corral-comment-delete
                corral-comment-next corral-comment-previous corral-comment-list

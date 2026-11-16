@@ -1,72 +1,16 @@
-;;; setup-corral.el.example --- template config for corral -*- lexical-binding: t; -*-
-
-;; Copy this into your own init (e.g. as setup-corral.el, loaded from
-;; init.el the way you load any other package config) and edit the
-;; placeholders. This file is not loaded by corral itself -- it's a
-;; template, kept out of the installed package (see AGENTS.md's
-;; Repository Structure: examples/ isn't part of the shipped package).
-;;
-;; This is the production template: installing from a pushed remote.
-;; If you're developing corral itself against a local checkout, see
-;; setup-corral-devel.el.example instead.
-
-;;; Commentary:
-
-;; M-x corral-show-panel   -- toggle the side panel
-;; M-x corral-launch-claude -- the default `claude' variant
-;;
-;; Registering a variant (below) auto-generates its own launch
-;; command: corral-launch-claude-<variant-name>. Each prompts for a
-;; directory, then a session-name suffix (pre-filled with a sensible
-;; default), and tracks the resulting vterm buffer in the panel.
-;;
-;; Claude Code is tracked by reading its screen, so there is nothing to
-;; install into ~/.claude/settings.json.
+;;; setup-corral --- corral setup -*- lexical-binding: t; -*-
 
 ;;; Code:
 
-;; --- Installation ---
-;;
-;; A pushed GitHub/GitLab/Codeberg/sr.ht remote is recognized
-;; automatically by package-vc's URL-sniffing heuristic.
-;;
-;; package-vc-install only clones what's committed as of whenever it
-;; last ran -- it isn't live against the remote. To pick up new
-;; releases automatically on startup, `corral--sync-upgrade' below
-;; fast-forwards the installed checkout.
-;;
-;; It does NOT use `package-vc-upgrade', deliberately: that drives an
-;; *asynchronous* `vc-pull' whose result is swallowed by
-;; `with-demoted-errors', so `(require 'corral)' on the next line runs
-;; before the pull finishes -- loading the still-old files. On a fresh
-;; daemon this left the installed copy silently stale (new commits, or
-;; a just-added harness, never appeared). A synchronous `git fetch' +
-;; `--ff-only' merge completes before `require'; `--ff-only' refuses
-;; rather than clobbering, so any local edits are safe. The helper
-;; also recompiles out-of-date bytecode afterwards -- the raw `git'
-;; merge skips package-vc's own recompile step, and Emacs prefers a
-;; stale .elc over a newer .el (see the docstring below).
 (defun corral--sync-upgrade ()
-  "Fast-forward corral's package-vc checkout synchronously, before load.
-Also recompiles out-of-date .el files in the checkout afterwards: the
-raw `git' merge skips package-vc's recompile step, and Emacs prefers
-a stale .elc over a newer .el (warning only), so without this newly
-merged code -- say, a just-added harness -- would silently never
-load."
-  (let ((dir (ignore-errors
-               (package-vc--checkout-dir (cadr (assq 'corral package-alist))))))
+  "Fast-forward corral's package-vc checkout, synchronously, before load."
+  (let* ((desc (cadr (assq 'corral package-alist)))
+         (dir (and desc (package-desc-dir desc))))
     (when (and dir (file-directory-p (expand-file-name ".git" dir)))
-      ;; load-path too: byte-compile-file evaluates each file's
-      ;; top-level `require's, and this runs before the package has
-      ;; necessarily been activated.
       (let ((default-directory dir)
             (load-path (cons dir load-path)))
         (call-process "git" nil nil nil "fetch" "origin")
         (call-process "git" nil nil nil "merge" "--ff-only" "origin/main")
-        ;; `byte-recompile-directory' would also descend into the
-        ;; checkout's subdirectories (docs/, test/, ...), which the
-        ;; package never loads; walk only the package's own top-level
-        ;; .el files, recompiling just the out-of-date ones.
         (dolist (el (directory-files dir t "\\.el\\'"))
           (let ((elc (concat el "c")))
             (when (or (not (file-exists-p elc))
@@ -76,74 +20,42 @@ load."
 (if (package-installed-p 'corral)
     (corral--sync-upgrade)
   (package-vc-install "https://github.com/antoniocamas/corral"))
-
 (require 'corral)
+(corral-comments-mode 1)
 
-;; --- Launch variants ---
-;;
-;; The default "claude" variant already exists (registered by
-;; corral-claude.el itself). Add your own personal wrapper scripts,
-;; flags, or alternate accounts/models as additional named variants --
-;; corral only needs the literal command string; your wrapper handles
-;; its own environment/auth/flags however it likes.
-;;
-;;   (corral-harness-add-variant 'claude "<variant-name>" "<shell command, with any flags>")
+(defun corral-configure ()
+  "Register launch variants and bind keys; `corral-reload-from-source' reruns it."
+  ;; (corral-harness-add-variant 'claude "yolo" "claude --dangerously-skip-permissions")
+  (global-set-key (kbd "C-c C-SPC") #'corral-switch-to-attention)
+  (global-set-key (kbd "C-c l") corral-launch-map)
+  (global-set-key (kbd "C-c p") #'corral-show-panel)
+  (global-set-key (kbd "C-c c") corral-comments-map))
+(corral-configure)
 
-;; Example: a variant that skips permission prompts entirely, useful
-;; for a throwaway/sandboxed project you fully trust.
-(corral-harness-add-variant 'claude "yolo" "claude --dangerously-skip-permissions")
-
-;; --- Switching between sessions by attention ---
-;;
-;; `corral-switch-to-attention' prompts (via `completing-read') for a
-;; session to switch to, candidates ordered by attention: blocked
-;; (needs input) first, then idle, then working; newest within a tier.
-;; The current session is excluded and the most-urgent remaining one
-;; is the default, so a bare RET jumps straight there; type to filter,
-;; or move through matches, exactly as your completion UI lets you for
-;; `C-x b'. It ships unbound -- bind it yourself.
-;;
-;; corral calls plain `completing-read' and nothing more, so the
-;; type-to-filter / cycle-to-select feel is whatever your own
-;; completion setup provides. Plain `ido-mode' is NOT enough: it does
-;; not route generic `completing-read' through ido, so you would get
-;; the default *Completions* buffer. To get the ido feel, enable a
-;; framework that installs `completing-read-function' -- e.g. the
-;; `ido-completing-read+' package via `(ido-ubiquitous-mode 1)', or
-;; `fido-vertical-mode', or vertico. That is a global choice for your
-;; init, not corral's to make.
-;;
-;; The catch: these buffers run in vterm, which forwards almost every
-;; key straight to the agent. A global binding is swallowed there and
-;; never reaches Emacs -- so the key must ALSO be in
-;; `vterm-keymap-exceptions', or you can't invoke it FROM an agent
-;; buffer (the whole point). Adjust the chord to taste; whatever you
-;; pick, add it to the exceptions too.
-;;
-;; Also mind mode-local shadows: a global binding loses to any major
-;; mode that binds the same key. `C-c SPC', for instance, is
-;; `comint-accumulate' in shell/comint buffers and would do nothing
-;; there. `C-c C-SPC' is free in the modes corral is used alongside.
-(global-set-key (kbd "C-c C-SPC") #'corral-switch-to-attention)
 (with-eval-after-load 'vterm
-  (add-to-list 'vterm-keymap-exceptions "C-c C-SPC"))
+  (dolist (key '("C-c C-SPC" "C-c l" "C-c p"))
+    (add-to-list 'vterm-keymap-exceptions key)))
 
-;; --- Launching sessions by key ---
-;;
-;; `corral-launch-map' is a prefix keymap: under your chosen prefix,
-;; one key per harness launches its vanilla command
-;; (`corral-launch-claude' etc.), and `l' runs `corral-launch', a
-;; completion dispatcher over EVERY registered variant -- vanilla and
-;; named (claude-zai, kiro-mcp, ...). The per-harness keys are
-;; generated from the registered harnesses, so a harness added later
-;; gets a key automatically with nothing to change here.
-;;
-;; Bind the MAP (not a command) to a prefix. `C-c l' is free in
-;; shell/comint; `C-c C-l' is NOT (it is
-;; `comint-dynamic-list-input-ring' there). Add the prefix to the vterm
-;; exceptions too if you want to launch from inside a session buffer.
-(global-set-key (kbd "C-c l") corral-launch-map)
-(with-eval-after-load 'vterm
-  (add-to-list 'vterm-keymap-exceptions "C-c l"))
+(defun corral-reload-from-source (dev-dir)
+  "Reload every corral feature from the checkout DEV-DIR, uncommitted changes included."
+  (interactive
+   (list (read-directory-name "Reload corral from checkout: " default-directory nil t)))
+  (unless (file-exists-p (expand-file-name "corral.el" dev-dir))
+    (user-error "No corral.el in %s" dev-dir))
+  (when (and (boundp 'corral-scrape--timer) corral-scrape--timer)
+    (cancel-timer corral-scrape--timer))
+  (dolist (feature (copy-sequence features))
+    (let ((name (symbol-name feature)))
+      (when (or (equal name "corral") (string-prefix-p "corral-" name))
+        (unload-feature feature t))))
+  (mapatoms (lambda (sym)
+              (when (and (facep sym) (string-prefix-p "corral-" (symbol-name sym)))
+                (setplist sym nil))))
+  (let ((load-path (cons (expand-file-name dev-dir) load-path)))
+    (require 'corral))
+  (corral-comments-mode 1)
+  (corral-configure)
+  (corral-recover-sessions))
 
-;;; setup-corral.el.example ends here
+(provide 'setup-corral)
+;;; setup-corral.el ends here

@@ -181,11 +181,43 @@ idle."
       'working)
      (t 'idle))))
 
+(defconst corral-kiro--prompt-region-lines 12
+  "Number of bottom non-empty lines searched for the prompt line.")
+
+(defconst corral-kiro--idle-placeholder "ask a question or describe a task"
+  "Text kiro shows in an empty prompt.")
+
+(defun corral-kiro--prompt-state (tail _point-offset)
+  "Return the prompt state of a Kiro CLI screen: `empty', `draft' or nil.
+TAIL is the screen text.  The prompt is the last of the bottom lines
+starting with `›'; its text being empty or the placeholder reads
+`empty', anything else `draft'.  Nil when no such line is shown.  The
+cursor is not needed."
+  (let* ((lines (split-string
+                 (corral-scrape-bottom-non-empty-lines
+                  tail corral-kiro--prompt-region-lines)
+                 "\n"))
+         (line (cl-find-if (lambda (l) (string-prefix-p "›" l))
+                           lines :from-end t)))
+    (when line
+      (let ((text (string-trim (substring line 1)))
+            (case-fold-search t))
+        (if (or (string-empty-p text)
+                (string-prefix-p corral-kiro--idle-placeholder text t))
+            'empty
+          'draft)))))
+
+(defun corral-kiro--paste-placeholder (line-count)
+  "Return the regexp of the collapsed paste of LINE-COUNT lines."
+  (format "›[ \u00a0]+%d lines" line-count))
+
 (corral-harness-register
  (make-corral-harness :id 'kiro
                        :abbrev "kr"
                        :strategy 'scrape
-                       :classifier #'corral-kiro--classify))
+                       :classifier #'corral-kiro--classify
+                       :prompt-state #'corral-kiro--prompt-state
+                       :paste-placeholder #'corral-kiro--paste-placeholder))
 
 (corral-harness-add-variant 'kiro nil "kiro-cli chat")
 

@@ -120,7 +120,7 @@ That is FILE itself, then each ancestor directory up to the root."
 
 (defun corral-owner--read-session (&optional prompt)
   "Ask for a live session with PROMPT and return its pane-id, or nil."
-  (let ((candidates (corral--attention-candidates)))
+  (let ((candidates (corral-attention-candidates)))
     (unless candidates (user-error "No live corral session"))
     (let* ((completion-extra-properties
             (list :annotation-function
@@ -184,6 +184,10 @@ session closes."
 (defvar corral-owner-assignments-mode-map
   (let ((map (make-sparse-keymap)))
     (set-keymap-parent map tabulated-list-mode-map)
+    (define-key map "e" #'corral-owner-change-at-point)
+    (define-key map (kbd "RET") #'corral-owner-change-at-point)
+    (define-key map "d" #'corral-owner-remove-at-point)
+    (define-key map "k" #'corral-owner-remove-at-point)
     map)
   "Keymap of `corral-owner-assignments-mode'.")
 
@@ -193,11 +197,29 @@ session closes."
   (setq tabulated-list-format
         [("" 4 nil) ("Path" 50 t) ("Session" 24 t) ("Kind" 6 t)]))
 
-(defun corral-owner--button (label help action)
-  "Return LABEL as a button showing HELP and running ACTION when clicked."
-  (let ((map (make-sparse-keymap)))
-    (define-key map [mouse-1] action)
-    (propertize label 'keymap map 'mouse-face 'highlight 'help-echo help)))
+(defun corral-owner--change (path)
+  "Ask for a session and assign PATH to it, then refresh the list."
+  (when-let* ((id (corral-owner--read-session "Change to session: ")))
+    (corral-owner--assign path id))
+  (corral-comment-list-assignments))
+
+(defun corral-owner--remove (path)
+  "Remove the assignment of PATH, then refresh the list."
+  (setq corral-owner--assignments
+        (cl-remove path corral-owner--assignments :key #'car :test #'equal))
+  (corral-comment-list-assignments))
+
+(defun corral-owner-change-at-point ()
+  "Assign the path on the current row to another session."
+  (interactive)
+  (corral-owner--change
+   (or (tabulated-list-get-id) (user-error "No assignment on this line"))))
+
+(defun corral-owner-remove-at-point ()
+  "Remove the assignment on the current row."
+  (interactive)
+  (corral-owner--remove
+   (or (tabulated-list-get-id) (user-error "No assignment on this line"))))
 
 (defun corral-owner--list-entry (assignment)
   "Return the tabulated-list entry of ASSIGNMENT, a (PATH . PANE-ID)."
@@ -205,21 +227,13 @@ session closes."
     (list path
           (vector
            (concat
-            (corral-owner--button
+            (corral-comments-button
              "✎" "Assign this path to another session"
-             (lambda () (interactive)
-               (when-let* ((id (corral-owner--read-session
-                                "Change to session: ")))
-                 (corral-owner--assign path id))
-               (corral-comment-list-assignments)))
+             (lambda () (corral-owner--change path)))
             " "
-            (corral-owner--button
+            (corral-comments-button
              "✕" "Remove this assignment"
-             (lambda () (interactive)
-               (setq corral-owner--assignments
-                     (cl-remove path corral-owner--assignments
-                                :key #'car :test #'equal))
-               (corral-comment-list-assignments))))
+             (lambda () (corral-owner--remove path))))
            (abbreviate-file-name path)
            (corral-owner--session-name (cdr assignment))
            (if (string-suffix-p "/" path) "folder" "file")))))
@@ -227,7 +241,8 @@ session closes."
 ;;;###autoload
 (defun corral-comment-list-assignments ()
   "List the assignments of files and folders to sessions.
-Each row has a button to change its session and one to remove it.
+Each row has a button to change its session and one to remove it;
+on the row, `e' or RET changes it and `d' or `k' removes it.
 Closing no session.  Say so, and show nothing, when there are none."
   (interactive)
   (corral-owner--prune)
@@ -240,8 +255,12 @@ Closing no session.  Say so, and show nothing, when there are none."
       (corral-owner-assignments-mode)
       (setq tabulated-list-entries
             (mapcar #'corral-owner--list-entry corral-owner--assignments))
-      (tabulated-list-init-header)
-      (tabulated-list-print)
+      (corral-comments-print-list
+       #'corral-comment-list-assignments
+       '(("e, RET" . "change the session of this path")
+         ("d, k" . "remove this assignment")
+         ("g" . "refresh")
+         ("q" . "close")))
       (display-buffer (current-buffer)))))
 
 ;;;; Closing sessions
@@ -265,9 +284,17 @@ Closing no session.  Say so, and show nothing, when there are none."
       ('tied "tied")
       (_ "none"))))
 
+(defun corral-owner--preferred ()
+  "Return the pane-id owning the current buffer's file, or nil.
+Nil for a buffer without a file, a file nobody owns and a tied folder."
+  (when buffer-file-name
+    (let ((owner (corral-owner-of-file buffer-file-name)))
+      (and (eq (car owner) 'owned) (cdr owner)))))
+
 (define-key corral-comments-map "o" #'corral-comment-assign-owner)
 (define-key corral-comments-map "O" #'corral-comment-list-assignments)
 (setq corral-comments-owner-function #'corral-owner--label)
+(setq corral-attention-preferred-function #'corral-owner--preferred)
 
 (provide 'corral-owner)
 ;;; corral-owner.el ends here

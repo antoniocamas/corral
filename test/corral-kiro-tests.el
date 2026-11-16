@@ -173,4 +173,66 @@ question_panel cluster."
   (should (eq (corral-kiro--classify "") 'idle)))
 
 (provide 'corral-kiro-tests)
+;;; Prompt state and paste placeholder
+
+(defconst corral-kiro-test--dir
+  (file-name-directory (or load-file-name buffer-file-name))
+  "Directory of this test file, where `fixtures/' lives.")
+
+(defun corral-kiro-test--fixture (name)
+  "Return the text of the captured screen test/fixtures/NAME.txt."
+  (with-temp-buffer
+    (insert-file-contents
+     (expand-file-name (concat "fixtures/" name ".txt")
+                       corral-kiro-test--dir))
+    (buffer-string)))
+
+(ert-deftest corral-kiro-test-prompt-state-placeholder-is-empty ()
+  (should (eq (corral-kiro--prompt-state
+               (corral-kiro-test--fixture "kiro-empty") nil)
+              'empty)))
+
+(ert-deftest corral-kiro-test-prompt-state-typed-draft ()
+  (should (eq (corral-kiro--prompt-state
+               (corral-kiro-test--fixture "kiro-draft") nil)
+              'draft)))
+
+(ert-deftest corral-kiro-test-prompt-state-multi-line-draft ()
+  (should (eq (corral-kiro--prompt-state
+               (corral-kiro-test--fixture "kiro-paste-5-after") nil)
+              'draft)))
+
+(ert-deftest corral-kiro-test-prompt-state-collapsed-paste-is-draft ()
+  (should (eq (corral-kiro--prompt-state
+               (corral-kiro-test--fixture "kiro-paste-30-after") nil)
+              'draft)))
+
+(ert-deftest corral-kiro-test-prompt-state-after-a-turn-is-empty ()
+  (should (eq (corral-kiro--prompt-state
+               (corral-kiro-test--fixture "kiro-paste-120-after") nil)
+              'empty)))
+
+(ert-deftest corral-kiro-test-prompt-state-earlier-prompt-in-scrollback ()
+  "A `›' line far above the live screen is not the prompt."
+  (let ((tail (concat "› old question\n"
+                      (make-string 30 ?\n)
+                      (mapconcat #'identity (make-list 14 "output line") "\n"))))
+    (should-not (corral-kiro--prompt-state tail nil))))
+
+(ert-deftest corral-kiro-test-prompt-state-dialog-and-working-screens ()
+  "Screens without a `›' prompt line give nil."
+  (should-not (corral-kiro--prompt-state corral-kiro-test--blocked-screen nil))
+  (should-not (corral-kiro--prompt-state "" nil)))
+
+(ert-deftest corral-kiro-test-paste-placeholder-counts-lines ()
+  (let ((re (corral-kiro--paste-placeholder 31)))
+    (should (string-match-p re "›  31 lines ▸   Press Tab to expand"))
+    (should-not (string-match-p re "›  30 lines ▸   Press Tab to expand"))
+    (should-not (string-match-p re "›  131 lines ▸"))))
+
+(ert-deftest corral-kiro-test-harness-has-prompt-state-and-placeholder ()
+  (let ((h (corral-harness-get 'kiro)))
+    (should (eq (corral-harness-prompt-state h) #'corral-kiro--prompt-state))
+    (should (corral-harness-paste-placeholder h))))
+
 ;;; corral-kiro-tests.el ends here

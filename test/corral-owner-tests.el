@@ -322,6 +322,43 @@ Each is a list of answers used in turn by the level and session prompts."
     (should (equal (corral-owner-of-file (f "trading/wp-012/plan.md"))
                    '(owned . "trading2")))))
 
+(ert-deftest corral-owner-test-list-keys-change-and-remove ()
+  (corral-owner-test--with-tree
+    (mk "trading" "trading") (mk "trading2" "trading")
+    (corral-owner--assign (f "trading/wp-012/") "trading")
+    (save-window-excursion
+      (corral-comment-list-assignments)
+      (with-current-buffer "*corral-assignments*"
+        (goto-char (point-min))
+        (should (save-excursion
+                  (goto-char (point-max))
+                  (search-backward "remove this assignment" nil t)))
+        (should (eq (key-binding "e") 'corral-owner-change-at-point))
+        (should (eq (key-binding "d") 'corral-owner-remove-at-point))
+        (cl-letf (((symbol-function 'corral-owner--read-session)
+                   (lambda (&rest _) "trading2")))
+          (corral-owner-change-at-point))
+        (should (equal (cdar corral-owner--assignments) "trading2"))
+        (goto-char (point-min))
+        (corral-owner-remove-at-point))
+      (should-not corral-owner--assignments)
+      (when (get-buffer "*corral-assignments*")
+        (kill-buffer "*corral-assignments*")))))
+
+(ert-deftest corral-owner-test-list-buttons-are-buttons ()
+  (corral-owner-test--with-tree
+    (mk "trading" "trading")
+    (corral-owner--assign (f "trading/wp-012/") "trading")
+    (save-window-excursion
+      (corral-comment-list-assignments)
+      (with-current-buffer "*corral-assignments*"
+        (goto-char (point-min))
+        (should (button-at (point)))
+        (should (eq (key-binding [mouse-2] nil nil (point)) 'push-button))
+        (goto-char (+ (point-min) 2))
+        (push-button)
+        (should-not corral-owner--assignments)))))
+
 (ert-deftest corral-owner-test-label ()
   (corral-owner-test--with-tree
     (mk "A" "a") (mk "t1" "t") (mk "t2" "t")
@@ -389,4 +426,35 @@ Each is a list of answers used in turn by the level and session prompts."
       (should (equal msg "No assignments")))))
 
 (provide 'corral-owner-tests)
+;;; Picker preference
+
+(ert-deftest corral-owner-test-preferred-owned-file ()
+  (corral-owner-test--with-tree
+    (mk "A" "a")
+    (with-temp-buffer
+      (setq buffer-file-name (f "a/x.md"))
+      (should (equal (corral-owner--preferred) "A")))
+    (should (eq corral-attention-preferred-function
+                #'corral-owner--preferred))))
+
+(ert-deftest corral-owner-test-preferred-assigned-file ()
+  (corral-owner-test--with-tree
+    (mk "A" "a") (mk "B" "b")
+    (corral-owner--assign (f "a/sub/") "B")
+    (with-temp-buffer
+      (setq buffer-file-name (f "a/sub/x.md"))
+      (should (equal (corral-owner--preferred) "B")))))
+
+(ert-deftest corral-owner-test-preferred-tied-unowned-and-non-file ()
+  (corral-owner-test--with-tree
+    (mk "t1" "t") (mk "t2" "t")
+    (with-temp-buffer
+      (setq buffer-file-name (f "t/x.md"))
+      (should-not (corral-owner--preferred)))
+    (with-temp-buffer
+      (setq buffer-file-name (f "zz/x.md"))
+      (should-not (corral-owner--preferred)))
+    (with-temp-buffer
+      (should-not (corral-owner--preferred)))))
+
 ;;; corral-owner-tests.el ends here

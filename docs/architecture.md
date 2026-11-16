@@ -20,8 +20,10 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   Public readers for other files: `corral-live-sessions`,
   `corral-session-get` and `corral-session-directory` (the session's
   real directory, never stored).
-  Also `corral-switch-to-attention`, ordering candidates by attention
-  (`corral-attention-order`). Plain `completing-read` on purpose,
+  Also `corral-switch-to-attention`, ordering candidates
+  (`corral-attention-candidates`) by attention (`corral-attention-order`),
+  with the session named by `corral-attention-preferred-function`
+  (set by `corral-owner.el` to the file's owner) offered first. Plain `completing-read` on purpose,
   keeping this file UI-agnostic like the rest of core. Lives here, not
   the panel: it reads only the registry and switches in place with
   `pop-to-buffer-same-window`, needing no panel window open.
@@ -53,7 +55,10 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   tail extraction for screen-scraping harnesses). Also records the
   terminal title a program sets (OSC 0/2) in the buffer-local
   `corral-vterm-title`, via advice on `vterm--set-title` -- vterm
-  otherwise discards it.
+  otherwise discards it. Also the fill primitive `corral--vterm-fill`
+  (one bracketed paste, no return, no Escape: the only way text enters
+  a prompt, so a fill can never submit) and `corral--vterm-cursor-offset`
+  (the terminal cursor's offset inside the tail).
 - `corral-harness.el` — the `corral-harness` struct, the variant table
   (`corral-harness-add-variant`), `corral--do-launch`,
   `corral--project-root-name`. The struct also has optional
@@ -74,6 +79,9 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   strongest working signal is not on screen but the terminal title
   (`◐`/`◑`/braille glyph = turn running, `✳` = idle): current Claude
   Code drops "esc to interrupt" and scrolls the spinner away mid-turn.
+  Also `corral-claude--prompt-state` (empty or draft, read from the last
+  `❯` line and the cursor offset, since a placeholder and a typed draft
+  look alike) and `corral-claude--paste-placeholder`.
 - `corral-scrape.el` — generic scrape-strategy plumbing: a single shared
   timer (`corral-scrape--tick`) that scans every tracked session whose
   harness has `:strategy 'scrape`, started/stopped purely by observing
@@ -84,13 +92,18 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   tick also binds `corral-scrape-title` to the buffer's
   `corral-vterm-title` around each classifier call, so a classifier
   can use the title without its `(tail -> state)` signature changing.
+  `corral-scrape-state-now` classifies one session's live screen on
+  demand (the tick uses the same code), so a caller never trusts the
+  stored `:state`, which is as old as the last tick.
 - `corral-antigravity.el` — the Antigravity harness (scrape strategy,
   `agy` has no hook system): `corral-antigravity--classify`,
   ported from a real captured PoC (see
   `../emacs-herd/antigravity-plan.md`) and pinned to one `agy` version
   -- must be re-verified against a live session before being trusted
   further, per `.agents/rules/harness-design.md`'s evidence-based-
-  detection principle.
+  detection principle. Also `corral-antigravity--prompt-state` (the last
+  `>` line of the bottom lines; text after it is a draft) and
+  `corral-antigravity--paste-placeholder`.
 - `corral-kiro.el` — the Kiro CLI harness (scrape strategy). Kiro
   CLI (`kiro-cli`) does have agent-lifecycle hooks, but they only fire
   for a named agent config file (not the built-in default a plain
@@ -102,7 +115,9 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   live `kiro-cli` before being trusted further. Deliberately omits
   kiro.toml's OSC-title/progress working rules: those match terminal
   escape sequences, not rendered buffer text, and corral's scrape
-  strategy only ever sees the buffer tail.
+  strategy only ever sees the buffer tail. Also `corral-kiro--prompt-state`
+  (the last `›` line of the bottom lines; its placeholder text means
+  empty, any other text a draft) and `corral-kiro--paste-placeholder`.
 - `corral-comments.el` — review comments over any file-visiting buffer:
   the comment store (in memory, overlays, global numbering), note and
   fringe rendering, add/edit/delete/next/previous/list commands,
@@ -116,12 +131,28 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   `corral-comment-assign-owner`, `corral-comment-list-assignments`),
   pruned on `corral-session-change-hook` when a session closes. Binds
   `o` and `O` in `corral-comments-map`. Assignments are in memory only.
+- `corral-send.el` — the only code that types into a session's prompt.
+  `corral-send--deliver` refuses when the session is gone, blocked (read
+  fresh with `corral-scrape-state-now`), or its prompt holds a draft or
+  is not visible (the harness's `prompt-state`); otherwise it fills the
+  prompt with `corral--vterm-fill` and never submits. It then waits
+  (`corral-send--await-landing`, polling the screen for 20 seconds) until
+  the message shows, in full or as the harness's collapsed-paste
+  placeholder (`paste-placeholder`), judged by `corral-send--landed-p`.
+  `corral-comment-send` (key `s` in `corral-comments-map`) is the user
+  command: it picks the session (the file's owner, asked for when there
+  is none, or from a non-file buffer one of the sessions with pending
+  comments), builds one message from that session's pending comments
+  only (`corral-send--message`: path relative to the session directory,
+  line or range, text, the first 20 characters of the passage), hands it
+  to `corral-send--deliver` once, and removes those comments only when
+  it returned. Control characters in the text are replaced, never sent.
 - `test/` — ERT tests, kept out of MELPA's default glob on purpose.
-- `examples/setup-corral.el.example` — template user config
-  (installation, registering launch variants), kept out of the
-  installed package the same way `test/` is. The author's own real
-  config living outside this repo (`~/.emacs.d/setup-files/setup-corral.el`)
-  follows this same pattern.
+- `examples/setup-corral.el.example` — the short recommended setup the
+  user copies and edits (install, launch variants, keys, comments mode),
+  kept out of the installed package the same way `test/` is; corral
+  never reads it. `setup-corral-devel.el.example` is the long variant
+  with the rationale.
 
 ## Reload vs. persistence
 
@@ -152,3 +183,8 @@ identity survives, not last-known state -- and resync from there via
 each harness's own detection strategy (next scrape
 tick once `corral-scrape--sync-timer` notices the reconstructed
 session and restarts the shared timer).
+
+Review comments and file-to-session assignments are in memory only,
+like `corral--sessions`: they are lost with
+`corral-reload-from-source` and on restart, and
+`corral-recover-sessions` restores sessions, not assignments.

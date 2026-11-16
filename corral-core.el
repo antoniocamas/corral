@@ -82,7 +82,6 @@ file stays independent of any UI.")
 (defvar corral-session-mode-map
   (let ((map (make-sparse-keymap)))
     (define-key map (kbd "C-c C-SPC") #'corral-switch-to-attention)
-    (define-key map (kbd "C-c C-o") #'corral-show-panel)
     map)
   "Keymap active in corral buffers under `corral-session-mode'.")
 
@@ -127,7 +126,11 @@ CONCEPTS
   blocked first, then idle, then working; most recently changed first
   within a group, so a bare RET at its prompt goes to the one most
   likely to want you.  The current session is excluded.  Re-tier via
-  `corral-attention-order'.
+  `corral-attention-order'.  From a file buffer, the session owning
+  the file is offered first.
+
+  Comments.  See `corral-comments-mode' for review comments on a file,
+  sent to its session.
 
   Variants.  A harness is a tool corral knows how to detect (Claude
   Code, Antigravity, Kiro CLI).  A variant is one way to launch it: the
@@ -401,13 +404,12 @@ window is neither possible nor wanted."
       (pop-to-buffer-same-window buffer)
       pane-id)))
 
-(defun corral--attention-candidates ()
+(defun corral-attention-candidates ()
   "Return an alist of (BUFFER-NAME . PANE-ID) for every live session.
 The order is attention order (see `corral--attention-sorted-pane-ids').
-Buffer name
-is the key because it is what the user types to filter; a duplicate
-name is disambiguated with the pane-id so no candidate is ever lost to
-a name collision."
+Buffer name is the key because it is what the user types to filter; a
+duplicate name is disambiguated with the pane-id so no candidate is
+ever lost to a name collision."
   (let (seen out)
     (dolist (pane-id (corral--attention-sorted-pane-ids))
       (let* ((session (gethash pane-id corral--sessions))
@@ -419,6 +421,19 @@ a name collision."
         (push (cons name pane-id) out)))
     (nreverse out)))
 
+(defvar corral-attention-preferred-function nil
+  "Function of no arguments naming the session to offer first, or nil.
+It is called in the current buffer by `corral-switch-to-attention' and
+returns a pane-id.  A nil result, or one that is not among the
+candidates, leaves the attention order unchanged.")
+
+(defun corral--attention-prefer (candidates)
+  "Return CANDIDATES with the preferred session moved to the front."
+  (let* ((id (and corral-attention-preferred-function
+                  (funcall corral-attention-preferred-function)))
+         (hit (and id (rassoc id candidates))))
+    (if hit (cons hit (remq hit candidates)) candidates)))
+
 ;;;###autoload
 (defun corral-switch-to-attention ()
   "Switch to a tracked session chosen from a completion prompt.
@@ -426,15 +441,19 @@ Candidates are ordered by attention -- blocked first, then
 idle/unknown, then working; newest within a tier -- and annotated with
 their state.  The session you are currently in is excluded, and the
 most-urgent remaining one is the default, so pressing RET with no
-input jumps straight there.  Switches in place (reuses the current
+input jumps straight there.  When the current buffer visits a file
+owned by a session, that session is offered first and is the default.
+Switches in place (reuses the current
 window).
 
 Uses plain `completing-read': the type-to-filter and cycle keys are
 whatever your own completion UI provides, exactly as for `C-x b'."
   (interactive)
-  (let* ((all (corral--attention-candidates))
+  (let* ((all (corral-attention-candidates))
          ;; Drop the current buffer's session so we always move.
-         (candidates (seq-remove (lambda (c) (equal (cdr c) corral--pane-id)) all)))
+         (candidates (corral--attention-prefer
+                      (seq-remove (lambda (c) (equal (cdr c) corral--pane-id))
+                                  all))))
     (unless candidates
       (user-error "No other corral session to switch to"))
     (let* ((names (mapcar #'car candidates))

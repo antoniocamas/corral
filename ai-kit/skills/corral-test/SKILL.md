@@ -17,6 +17,7 @@ emacs -Q --batch -L . \
   -l test/corral-harness-tests.el -l test/corral-panel-tests.el \
   -l test/corral-comments-tests.el \
   -l test/corral-owner-tests.el \
+  -l test/corral-send-tests.el \
   -f ert-run-tests-batch-and-exit
 ```
 

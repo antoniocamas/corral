@@ -219,4 +219,50 @@ lines are returned with intervening structure preserved."
   (should (equal (corral-scrape-bottom-non-empty-lines "\n  \n" 3) "")))
 
 (provide 'corral-scrape-tests)
+;;; Fresh state
+
+(ert-deftest corral-scrape-test-state-now-reads-the-live-screen ()
+  "`corral-scrape-state-now' classifies the tail now, not the stored state."
+  (corral-scrape-test--with-clean-state
+   (let ((buffer (generate-new-buffer " *corral-scrape-test*")))
+     (unwind-protect
+         (progn
+           (with-current-buffer buffer (insert "status: IDLE"))
+           (corral--register "test-pane-now" buffer
+                             'corral-scrape-test-harness nil)
+           (corral-scrape--tick)
+           (with-current-buffer buffer (insert " BLOCKED"))
+           (should (eq (plist-get (gethash "test-pane-now" corral--sessions)
+                                  :state)
+                       'idle))
+           (should (eq (corral-scrape-state-now "test-pane-now") 'blocked)))
+       (kill-buffer buffer)))))
+
+(ert-deftest corral-scrape-test-state-now-nil-for-unknown-or-dead ()
+  (corral-scrape-test--with-clean-state
+   (should-not (corral-scrape-state-now "nobody"))
+   (let ((buffer (generate-new-buffer " *corral-scrape-test*")))
+     (corral--register "test-pane-dead" buffer
+                       'corral-scrape-test-harness nil)
+     (kill-buffer buffer)
+     (should-not (corral-scrape-state-now "test-pane-dead")))))
+
+(ert-deftest corral-scrape-test-state-now-binds-the-title ()
+  (corral-scrape-test--with-clean-state
+   (let ((buffer (generate-new-buffer " *corral-scrape-test*"))
+         seen)
+     (unwind-protect
+         (progn
+           (corral-harness-register
+            (make-corral-harness
+             :id 'corral-scrape-test-title-harness :abbrev "ctt"
+             :strategy 'scrape
+             :classifier (lambda (_tail) (setq seen corral-scrape-title) 'idle)))
+           (with-current-buffer buffer (setq corral-vterm-title "◐ topic"))
+           (corral--register "test-pane-title" buffer
+                             'corral-scrape-test-title-harness nil)
+           (corral-scrape-state-now "test-pane-title")
+           (should (equal seen "◐ topic")))
+       (kill-buffer buffer)))))
+
 ;;; corral-scrape-tests.el ends here

@@ -1,0 +1,30 @@
+
+ ▐▛███▛█   Claude Code v2.1.325
+▝▜██████▀  Sonnet 5.5 · Claude Pro
+ ▝▝   ▝▝   ~/Workspace/emacs_devel/corral
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                          ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────── WP-001 resume ─
+❯ [Pasted text #1 +120 lines]
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⚠ Transcript saving is off — inherited CLAUDE_CODE_CHILD_SESSION marker · restart with CLAUDE_CODE_FORCE_…
+  Sonnet 5.5  ctx: --%
+  paste again to expand

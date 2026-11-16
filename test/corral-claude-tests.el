@@ -187,6 +187,75 @@ live screen counts."
               'idle)))
 
 (provide 'corral-claude-tests)
+;;; Prompt state and paste placeholder
+
+(defconst corral-claude-test--dir
+  (file-name-directory (or load-file-name buffer-file-name))
+  "Directory of this test file, where `fixtures/' lives.")
+
+(defun corral-claude-test--fixture (name)
+  "Return the text of the captured screen test/fixtures/NAME.txt."
+  (with-temp-buffer
+    (insert-file-contents
+     (expand-file-name (concat "fixtures/" name ".txt")
+                       corral-claude-test--dir))
+    (buffer-string)))
+
+(ert-deftest corral-claude-test-prompt-state-placeholder-is-empty ()
+  (should (eq (corral-claude--prompt-state
+               (corral-claude-test--fixture "claude-empty") 345)
+              'empty)))
+
+(ert-deftest corral-claude-test-prompt-state-typed-draft ()
+  (should (eq (corral-claude--prompt-state
+               (corral-claude-test--fixture "claude-draft") 354)
+              'draft)))
+
+(ert-deftest corral-claude-test-prompt-state-cursor-moved-left ()
+  (should (eq (corral-claude--prompt-state
+               (corral-claude-test--fixture "claude-draft-left") 352)
+              'draft)))
+
+(ert-deftest corral-claude-test-prompt-state-pasted-text-is-draft ()
+  (should (eq (corral-claude--prompt-state
+               (corral-claude-test--fixture "claude-paste-5-after") 376)
+              'draft)))
+
+(ert-deftest corral-claude-test-prompt-state-multi-line-draft ()
+  "A cursor on a later line of the box still reads `draft'.
+The screen is the captured draft with one continuation line added."
+  (let* ((tail (replace-regexp-in-string
+                "draft one\n" "draft one\n  second line\n"
+                (corral-claude-test--fixture "claude-draft")))
+         (offset (+ 354 (length "  second line\n"))))
+    (should (eq (corral-claude--prompt-state tail offset) 'draft))))
+
+(ert-deftest corral-claude-test-prompt-state-earlier-prompt-in-scrollback ()
+  "A transcript line starting with the marker is not the prompt."
+  (let* ((old "❯ an earlier question\n")
+         (tail (concat old (corral-claude-test--fixture "claude-empty"))))
+    (should (eq (corral-claude--prompt-state tail (+ 345 (length old)))
+                'empty))))
+
+(ert-deftest corral-claude-test-prompt-state-nil-without-prompt-or-cursor ()
+  (let ((tail (corral-claude-test--fixture "claude-empty")))
+    (should-not (corral-claude--prompt-state "user@host:~$ " 5))
+    (should-not (corral-claude--prompt-state "" nil))
+    (should-not (corral-claude--prompt-state tail nil))
+    (should-not (corral-claude--prompt-state tail 5))
+    (should-not (corral-claude--prompt-state tail (1- (length tail))))))
+
+(ert-deftest corral-claude-test-paste-placeholder-counts-newlines ()
+  (let ((re (corral-claude--paste-placeholder 6)))
+    (should (string-match-p re "❯ [Pasted text #1 +5 lines]"))
+    (should-not (string-match-p re "❯ [Pasted text #1 +6 lines]"))
+    (should-not (string-match-p re "❯ [Pasted text #1 +55 lines]"))))
+
+(ert-deftest corral-claude-test-harness-has-prompt-state-and-placeholder ()
+  (let ((h (corral-harness-get 'claude)))
+    (should (eq (corral-harness-prompt-state h) #'corral-claude--prompt-state))
+    (should (corral-harness-paste-placeholder h))))
+
 ;;; corral-claude-tests.el ends here
 
 ;; Captured from Claude Code v2.1.296: mid-stream the screen is just

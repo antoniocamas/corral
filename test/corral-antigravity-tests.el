@@ -142,4 +142,56 @@ two-phrase gate must keep it out of `blocked'."
               'idle)))
 
 (provide 'corral-antigravity-tests)
+;;; Prompt state and paste placeholder
+
+(defconst corral-antigravity-test--dir
+  (file-name-directory (or load-file-name buffer-file-name))
+  "Directory of this test file, where `fixtures/' lives.")
+
+(defun corral-antigravity-test--fixture (name)
+  "Return the text of the captured screen test/fixtures/NAME.txt."
+  (with-temp-buffer
+    (insert-file-contents
+     (expand-file-name (concat "fixtures/" name ".txt")
+                       corral-antigravity-test--dir))
+    (buffer-string)))
+
+(ert-deftest corral-antigravity-test-prompt-state-empty ()
+  (should (eq (corral-antigravity--prompt-state
+               (corral-antigravity-test--fixture "agy-paste-120-after") nil)
+              'empty)))
+
+(ert-deftest corral-antigravity-test-prompt-state-multi-line-draft ()
+  (should (eq (corral-antigravity--prompt-state
+               (corral-antigravity-test--fixture "agy-paste-5-after") nil)
+              'draft)))
+
+(ert-deftest corral-antigravity-test-prompt-state-collapsed-paste-is-draft ()
+  (should (eq (corral-antigravity--prompt-state
+               (corral-antigravity-test--fixture "agy-paste-30-after") nil)
+              'draft)))
+
+(ert-deftest corral-antigravity-test-prompt-state-earlier-prompt-in-scrollback ()
+  (let ((tail (concat "> old question\n"
+                      (make-string 30 ?\n)
+                      (mapconcat #'identity (make-list 14 "output line") "\n"))))
+    (should-not (corral-antigravity--prompt-state tail nil))))
+
+(ert-deftest corral-antigravity-test-prompt-state-no-prompt-line ()
+  (should-not (corral-antigravity--prompt-state
+               corral-antigravity-test--confirmation-sample nil))
+  (should-not (corral-antigravity--prompt-state "" nil)))
+
+(ert-deftest corral-antigravity-test-paste-placeholder-counts-lines ()
+  (let ((re (corral-antigravity--paste-placeholder 31)))
+    (should (string-match-p re "> [Pasted text #3 +31 lines]"))
+    (should-not (string-match-p re "> [Pasted text #3 +30 lines]"))
+    (should-not (string-match-p re "> [Pasted text #3 +131 lines]"))))
+
+(ert-deftest corral-antigravity-test-harness-has-prompt-state-and-placeholder ()
+  (let ((h (corral-harness-get 'antigravity)))
+    (should (eq (corral-harness-prompt-state h)
+                #'corral-antigravity--prompt-state))
+    (should (corral-harness-paste-placeholder h))))
+
 ;;; corral-antigravity-tests.el ends here

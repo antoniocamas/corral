@@ -257,13 +257,13 @@ freshest context in mind."
       (should (equal (corral--attention-sorted-pane-ids) '("live"))))))
 
 (ert-deftest corral-core-test-attention-candidates-are-name-paneid-in-order ()
-  "`corral--attention-candidates' maps buffer name -> pane-id, in
+  "`corral-attention-candidates' maps buffer name -> pane-id, in
 attention order."
   (corral-core-test--with-clean-registry
     (let ((bb (mk "b")) (ii (mk "i")))
       (corral-core-test--register-with-state "pb" bb 'blocked '(200 0))
       (corral-core-test--register-with-state "pi" ii 'idle '(100 0))
-      (should (equal (corral--attention-candidates)
+      (should (equal (corral-attention-candidates)
                      (list (cons (buffer-name bb) "pb")
                            (cons (buffer-name ii) "pi")))))))
 
@@ -278,7 +278,7 @@ distinct candidates -- the collision is broken with the pane-id."
       (corral-core-test--register-with-state "p2" b2 'blocked '(100 0))
       (cl-letf (((symbol-function 'buffer-name)
                  (lambda (&optional _buf) "*same*")))
-        (let ((cands (corral--attention-candidates)))
+        (let ((cands (corral-attention-candidates)))
           (should (= (length cands) 2))
           ;; Both pane-ids present, names distinct.
           (should (equal (sort (mapcar #'cdr cands) #'string<) '("p1" "p2")))
@@ -312,6 +312,44 @@ default; `corral--attention-focus' is stubbed to just record the id."
         ;; The two others are, idle before working.
         (should (equal prompted-names
                        (list (buffer-name ii) (buffer-name ww))))))))
+
+(defmacro corral-core-test--picker-with-preferred (fn &rest check)
+  "Run the picker with FN as preference, then CHECK.
+Sessions blocked `pb', idle `pi', working `pw' exist; the picker runs
+from an unregistered buffer.  CHECK sees `focused', `offered' and
+`names' (buffer names of pb, pi, pw)."
+  (declare (indent 1))
+  `(let ((bb (mk "b")) (ii (mk "i")) (ww (mk "w")) (here (mk "here"))
+         focused offered)
+     (corral-core-test--register-with-state "pb" bb 'blocked '(300 0))
+     (corral-core-test--register-with-state "pi" ii 'idle '(200 0))
+     (corral-core-test--register-with-state "pw" ww 'working '(100 0))
+     (let ((corral-attention-preferred-function ,fn))
+       (cl-letf (((symbol-function 'completing-read)
+                  (lambda (_p collection &rest args)
+                    (setq offered (copy-sequence collection))
+                    (nth 4 args)))
+                 ((symbol-function 'corral--attention-focus)
+                  (lambda (id) (setq focused id))))
+         (with-current-buffer here (corral-switch-to-attention))))
+     (let ((names (mapcar #'buffer-name (list bb ii ww))))
+       ,@check)))
+
+(ert-deftest corral-core-test-preferred-session-offered-first ()
+  "A preferred session moves to the front and is the default."
+  (corral-core-test--with-clean-registry
+    (corral-core-test--picker-with-preferred (lambda () "pi")
+      (should (equal focused "pi"))
+      (should (equal offered (list (nth 1 names) (nth 0 names)
+                                   (nth 2 names)))))))
+
+(ert-deftest corral-core-test-preferred-nil-or-unknown-keeps-order ()
+  "A nil or non-candidate preference leaves the attention order."
+  (dolist (fn (list nil (lambda () nil) (lambda () "nobody")))
+    (corral-core-test--with-clean-registry
+      (corral-core-test--picker-with-preferred fn
+        (should (equal focused "pb"))
+        (should (equal offered names))))))
 
 (ert-deftest corral-core-test-switch-to-attention-errors-when-alone ()
   "With no OTHER session than the current one, switching is a
@@ -349,15 +387,14 @@ buffer-local, enabled only where corral turns it on."
     (with-temp-buffer
       (should-not corral-session-mode))))
 
-(ert-deftest corral-core-test-session-mode-binds-the-two-commands ()
-  "The mode map binds `corral-switch-to-attention' and
-`corral-show-panel'."
+(ert-deftest corral-core-test-session-mode-binds-switch-to-attention ()
+  "The mode map binds `corral-switch-to-attention'."
   (corral-core-test--with-clean-registry
     (let ((b (mk "p1")))
       (corral-core-test--register-with-state "p1" b 'idle)
       (with-current-buffer b
-        (should (eq (key-binding (kbd "C-c C-SPC")) 'corral-switch-to-attention))
-        (should (eq (key-binding (kbd "C-c C-o")) 'corral-show-panel))))))
+        (should (eq (key-binding (kbd "C-c C-SPC"))
+                    'corral-switch-to-attention))))))
 
 (ert-deftest corral-core-test-session-directory-resolves-symlink ()
   "A session reached through a symlink reports the real path with a slash."
@@ -390,6 +427,11 @@ buffer-local, enabled only where corral turns it on."
       (should-not (corral-session-directory "nope"))
       (should-not (corral-session-get "nope" :buffer))
       (should (equal (mapcar #'car (corral-live-sessions)) '("live"))))))
+
+(ert-deftest corral-core-test-entry-point-loads-every-feature ()
+  (require 'corral)
+  (dolist (feature '(corral-comments corral-owner corral-send))
+    (should (featurep feature))))
 
 (provide 'corral-core-tests)
 ;;; corral-core-tests.el ends here
