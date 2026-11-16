@@ -433,5 +433,9 @@ buffer-local, enabled only where corral turns it on."
   (dolist (feature '(corral-comments corral-owner corral-send))
     (should (featurep feature))))
 
+(ert-deftest corral-core-test-version-reads-the-header ()
+  (require 'corral)
+  (should (string-match-p "\\`[0-9]+\\.[0-9]+\\.[0-9]+\\'" (corral-version))))
+
 (provide 'corral-core-tests)
 ;;; corral-core-tests.el ends here
