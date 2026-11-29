@@ -3,7 +3,7 @@
 ;; Copyright (C) 2026  Antonio Camas
 
 ;; Author: Antonio Camas
-;; Version: 0.2.0
+;; Version: 0.2.1
 ;; Package-Requires: ((emacs "29.1") (vterm "0.0.2"))
 ;; Keywords: tools, processes
 ;; URL: https://github.com/antoniocamas/corral
