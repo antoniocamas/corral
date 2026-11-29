@@ -11,11 +11,17 @@
             (load-path (cons dir load-path)))
         (call-process "git" nil nil nil "fetch" "origin")
         (call-process "git" nil nil nil "merge" "--ff-only" "origin/main")
-        (dolist (el (directory-files dir t "\\.el\\'"))
-          (let ((elc (concat el "c")))
-            (when (or (not (file-exists-p elc))
-                      (file-newer-than-file-p el elc))
-              (byte-compile-file el))))))))
+        ;; Delete stale .elc first: compiling file A `require's B, and
+        ;; a stale B.elc would load old definitions (bogus "not known
+        ;; to be defined" warnings); with it gone, B.el loads fresh.
+        (let (stale)
+          (dolist (el (directory-files dir t "\\.el\\'"))
+            (let ((elc (concat el "c")))
+              (when (or (not (file-exists-p elc))
+                        (file-newer-than-file-p el elc))
+                (push el stale)
+                (when (file-exists-p elc) (delete-file elc)))))
+          (mapc #'byte-compile-file (nreverse stale)))))))
 
 (if (package-installed-p 'corral)
     (corral--sync-upgrade)
