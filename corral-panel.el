@@ -242,21 +242,27 @@ of clobbering this one."
     (cons pane-id (gethash pane-id corral--sessions))))
 
 ;;;###autoload
-(defun corral-rename-session ()
-  "Rename the tracked buffer at point in the corral panel.
-Thin wrapper around `rename-buffer' -- the panel label is derived from
-the harness/variant/suffix, not this name, so renaming the underlying
-buffer is purely for your own `buffer-list' convenience and has no
-effect on what the panel shows."
-  (interactive)
-  (let* ((entry (corral--session-at-point))
-         (buffer (plist-get (cdr entry) :buffer)))
-    (unless (buffer-live-p buffer)
-      (user-error "That session's buffer is gone"))
-    (let ((new-name (read-string "Rename session buffer to: " (buffer-name buffer))))
-      (with-current-buffer buffer
-        (rename-buffer new-name t)))
-    (run-hooks 'corral-session-change-hook)))
+(defun corral-rename-session (pane-id suffix)
+  "Rename session PANE-ID to SUFFIX.
+Interactively, PANE-ID is the session at point in the panel, or the
+current buffer's session, and SUFFIX is read with the current one as
+default.  The panel label and the buffer name both follow."
+  (interactive
+   (let* ((pane-id (if (derived-mode-p 'corral-panel-mode)
+                       (car (corral--session-at-point))
+                     (or corral--pane-id
+                         (user-error "Not a corral session buffer"))))
+          (buffer (corral-session-get pane-id :buffer))
+          (current (or (corral-session-get pane-id :suffix)
+                       (and (buffer-live-p buffer)
+                            (corral--strip-buffer-name (buffer-name buffer)))))
+          (suffix (string-trim
+                   (read-string (format "Rename session (default %s): " current)
+                                nil nil current))))
+     (when (string-empty-p suffix)
+       (user-error "Empty session name"))
+     (list pane-id suffix)))
+  (corral--rename-session pane-id suffix))
 
 ;;;###autoload
 (defun corral-switch-to-session ()

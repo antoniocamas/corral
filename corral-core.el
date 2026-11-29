@@ -358,7 +358,7 @@ Only sessions whose buffer is still live are included."
     out))
 
 (defun corral-session-get (pane-id key)
-  "Return KEY (`:buffer', `:harness' or `:state') of session PANE-ID.
+  "Return KEY (`:buffer', `:harness', `:suffix' or `:state') of session PANE-ID.
 Return nil when PANE-ID is not tracked."
   (plist-get (gethash pane-id corral--sessions) key))
 

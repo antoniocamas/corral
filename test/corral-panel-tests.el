@@ -212,5 +212,43 @@ window -- it is not the toggle."
         (kill-buffer corral-panel-buffer-name))
       (delete-other-windows))))
 
+(ert-deftest corral-panel-test-rename-updates-label-buffer-and-process ()
+  "Renaming a session changes its panel label, buffer name and the
+suffix stashed on its process."
+  (corral-panel-test--with-sessions
+    (let ((b (mk "p1" 'idle)))
+      (corral-rename-session "p1" "newname")
+      (should (equal (corral-session-get "p1" :suffix) "newname"))
+      (should (equal (buffer-name b) "*claude-newname*"))
+      (should (equal (process-get (get-buffer-process b) 'corral-suffix)
+                     "newname"))
+      (should (corral-panel-test--line-for
+               (corral-panel-test--render-string) "cl-newname")))))
+
+(ert-deftest corral-panel-test-rename-keeps-variant ()
+  "A renamed variant session keeps its variant in buffer name and label."
+  (corral-panel-test--with-sessions
+    (let ((a (mk "pa" 'idle))
+          (b (mk "pb" 'idle)))
+      (puthash "pb" (plist-put (gethash "pb" corral--sessions) :variant "zai")
+               corral--sessions)
+      (corral-rename-session "pa" "x")
+      (corral-rename-session "pb" "x")
+      (should (equal (buffer-name a) "*claude-x*"))
+      (should (equal (buffer-name b) "*claude-zai-x*"))
+      (should (corral-panel-test--line-for
+               (corral-panel-test--render-string) "cl-zai-x")))))
+
+(ert-deftest corral-panel-test-rename-clash-uniquifies ()
+  "Renaming onto a name another buffer holds yields a unique name."
+  (corral-panel-test--with-sessions
+    (let ((a (mk "pa" 'idle))
+          (b (mk "pb" 'idle)))
+      (corral-rename-session "pa" "x")
+      (corral-rename-session "pb" "x")
+      (should (equal (buffer-name a) "*claude-x*"))
+      (should-not (equal (buffer-name b) "*claude-x*"))
+      (should (equal (corral-session-get "pb" :suffix) "x")))))
+
 (provide 'corral-panel-tests)
 ;;; corral-panel-tests.el ends here

@@ -29,6 +29,7 @@
 (require 'cl-lib)
 (require 'corral-comments)
 (require 'corral-owner)
+(require 'corral-harness)
 
 (defvar corral-owner-test--root nil "Real path of the temp tree, with slash.")
 
@@ -413,6 +414,19 @@ Each is a list of answers used in turn by the level and session prompts."
       (remhash "trading2" corral--sessions)
       (run-hooks 'corral-session-change-hook))
     (should-not corral-owner--assignments)))
+
+(ert-deftest corral-owner-test-rename-keeps-assignment ()
+  (corral-owner-test--with-tree
+    (mk "trading2" "trading")
+    (corral-owner--assign (f "trading/wp-012/") "trading2")
+    (let ((corral-session-change-hook '(corral-owner--prune)))
+      (corral--rename-session "trading2" "renamed"))
+    (should (equal corral-owner--assignments
+                   (list (cons (f "trading/wp-012/") "trading2"))))
+    (should (equal (corral-owner-of-file (f "trading/wp-012/plan.md"))
+                   '(owned . "trading2")))
+    (should (equal (corral-owner--label (f "trading/wp-012/plan.md"))
+                   "*claude-renamed*"))))
 
 (ert-deftest corral-owner-test-list-forgets-closed ()
   (corral-owner-test--with-tree

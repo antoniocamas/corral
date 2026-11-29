@@ -94,6 +94,34 @@ DIRECTORY is inside one, else DIRECTORY's own basename."
   :type 'boolean
   :group 'corral)
 
+(defun corral--session-buffer-name (harness-id variant-name suffix)
+  "Return the buffer name for HARNESS-ID/VARIANT-NAME/SUFFIX.
+The shape is `*<harness>[-<variant>]-<suffix>*', the one
+`corral--infer-session-info' parses back."
+  (format "*%s*" (mapconcat #'identity
+                            (delq nil (list (symbol-name harness-id)
+                                            variant-name suffix))
+                            "-")))
+
+(defun corral--rename-session (pane-id suffix)
+  "Rename session PANE-ID to SUFFIX.
+Update the panel label, the suffix stashed on the process for
+`corral-recover-sessions', and the buffer name."
+  (let* ((session (gethash pane-id corral--sessions))
+         (buffer (plist-get session :buffer)))
+    (unless (buffer-live-p buffer)
+      (user-error "That session's buffer is gone"))
+    (puthash pane-id (plist-put session :suffix suffix) corral--sessions)
+    (let ((proc (get-buffer-process buffer)))
+      (when proc (process-put proc 'corral-suffix suffix)))
+    (with-current-buffer buffer
+      (rename-buffer (corral--session-buffer-name
+                      (plist-get session :harness)
+                      (plist-get session :variant)
+                      suffix)
+                     t))
+    (run-hooks 'corral-session-change-hook)))
+
 (defun corral--do-launch (harness-id variant-name command)
   "Prompt for a directory and a session name, then start a session.
 Spawn and track a new vterm session for HARNESS-ID/VARIANT-NAME,
@@ -106,10 +134,8 @@ typing COMMAND into it."
            (suggestion (corral--project-root-name dir))
            (suffix (read-string (format "Session name suffix (default %s): " suggestion)
                                  nil nil suggestion))
-           (base (if variant-name
-                     (format "%s-%s-%s" harness-id variant-name suffix)
-                   (format "%s-%s" harness-id suffix)))
-           (buffer-name (generate-new-buffer-name (format "*%s*" base)))
+           (buffer-name (generate-new-buffer-name
+                         (corral--session-buffer-name harness-id variant-name suffix)))
            (pane-id (corral--new-pane-id))
            (extra-env (list (cons "CORRAL_PANE_ID" pane-id)))
            (buffer (corral--vterm-spawn buffer-name dir extra-env)))

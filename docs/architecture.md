@@ -48,7 +48,8 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   driven off `window-configuration-change-hook` and
   `window-selection-change-functions` so those markers stay live; the
   refresh is panel-only and touches no window configuration, so there
-  is no feedback loop. `corral-show-panel`, `corral-rename-session`,
+  is no feedback loop. `corral-show-panel`, `corral-rename-session`
+  (new suffix: panel label, buffer name and stashed process property),
   `corral-switch-to-session`.
 - `corral-vterm.el` — vterm glue: `corral--vterm-spawn`,
   `corral--vterm-send-command`, `corral--buffer-tail` (character-budget
