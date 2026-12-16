@@ -26,10 +26,9 @@ dist/
 .agents/
 !.agents/rules/
 CLAUDE.md
-.auctor
 
-#Spec repo
-emacs-specs/
+#Specs
+.auctor
 
 # Lint deps (scripts/lint-bootstrap.el)
 .lint-deps/
