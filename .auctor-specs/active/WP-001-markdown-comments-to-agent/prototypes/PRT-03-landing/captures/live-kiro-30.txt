@@ -1,0 +1,83 @@
+case: kiro 30 lines (1993 chars)
+first-landmark-on-screen: nil
+last-landmark-on-screen: nil
+cursor-offset-in-screen: 1167
+
+=== BEFORE PASTE ===
+                            
+          ⣀⣤⣤⣶⣶⣤⣤⣄⡀         
+        ⢠⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣄       
+        ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡄      
+       ⢸⣿⣿⣿⣿⣿⣿⠁⢹⣿⠁⢹⣿⣿⣧        Welcome to Kiro CLI V3
+       ⢸⣿⣿⣿⣿⣿⣿⣄⣼⣿⣄⣼⣿⣿⣿        Learn more: https://kiro.dev/docs/cli/v3/
+       ⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿         
+      ⢰⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿        kiro-cli --v2   Launch the previous experience instead
+      ⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠃      
+        ⠸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠁       
+         ⠙⠛⠛⠛⠋⠁⠙⠛⠛⠉         
+                            
+
+▸ What's new
+  Approve for me, cloud sessions, memory, local sandbox and specs.
+───────────────────────────────────────────────────────────────────────────────────────────────────────────
+  › execute a sleep 10 in foreground and after it is finished report back for more instructions
+ 
+• Shell sleep 10
+    ╰ description=Sleep for 10 seconds, run_in_background=false
+
+• Done. Ready for your next instructions.
+ 
+▸ Credits: turn 0.12 • session 0.12 | Time: 13s
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────
+Default · auto · ◔ 2%                                                                   ~/Workspace/trading
+
+›  ask a question or describe a task ↵
+                                                                  /sessions to resume · /copy to clipboard
+
+
+
+
+
+
+
+
+=== AFTER PASTE ===
+                            
+          ⣀⣤⣤⣶⣶⣤⣤⣄⡀         
+        ⢠⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣄       
+        ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡄      
+       ⢸⣿⣿⣿⣿⣿⣿⠁⢹⣿⠁⢹⣿⣿⣧        Welcome to Kiro CLI V3
+       ⢸⣿⣿⣿⣿⣿⣿⣄⣼⣿⣄⣼⣿⣿⣿        Learn more: https://kiro.dev/docs/cli/v3/
+       ⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿         
+      ⢰⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿        kiro-cli --v2   Launch the previous experience instead
+      ⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠃      
+        ⠸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠁       
+         ⠙⠛⠛⠛⠋⠁⠙⠛⠛⠉         
+                            
+
+▸ What's new
+  Approve for me, cloud sessions, memory, local sandbox and specs.
+───────────────────────────────────────────────────────────────────────────────────────────────────────────
+  › execute a sleep 10 in foreground and after it is finished report back for more instructions
+ 
+• Shell sleep 10
+    ╰ description=Sleep for 10 seconds, run_in_background=false
+
+• Done. Ready for your next instructions.
+ 
+▸ Credits: turn 0.12 • session 0.12 | Time: 13s
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────
+Default · auto · ◔ 2%                                                                   ~/Workspace/trading
+
+›  31 lines ▸   Press Tab to expand
+                                                                                                          
+
+
+
+
+
+
+
+

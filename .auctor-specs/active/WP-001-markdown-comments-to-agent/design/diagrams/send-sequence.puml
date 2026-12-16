@@ -1,0 +1,25 @@
+@startuml
+actor Reviewer
+participant "corral-send" as S
+participant "corral-owner" as O
+participant "corral-comments" as C
+participant "harness prompt-state" as H
+participant "corral-vterm" as V
+Reviewer -> S : send (from file buffer)
+S -> O : owner(file)
+O --> S : pane-id | tie | none
+alt not one owner
+  S -> Reviewer : offer levels + sessions (stored in O)
+end
+S -> C : pending, current comments of files owned by pane-id
+S -> H : session state and prompt-state (fresh tail)
+alt blocked / draft / gone
+  S --> Reviewer : refuse, comments kept
+else ok
+  S -> V : fill message (paste, no submit)
+  V --> S : done
+  S -> H : message in prompt? (landing)
+  S -> C : clear those comments
+  S --> Reviewer : "N comments filled into <session>"
+end
+@enduml

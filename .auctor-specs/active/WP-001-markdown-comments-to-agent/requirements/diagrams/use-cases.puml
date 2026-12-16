@@ -1,0 +1,45 @@
+@startuml
+left to right direction
+actor Reviewer
+actor "Agent session\n(vterm)" as Session
+
+rectangle "corral comments" {
+  usecase "UC-01 Add comment" as UC01
+  usecase "UC-02 See, list, jump" as UC02
+  usecase "UC-03 Edit comment" as UC03
+  usecase "UC-04 Delete comment" as UC04
+  usecase "UC-05 Follow text after rewrite" as UC05
+  usecase "UC-15 Re-anchor stale comment" as UC15
+  usecase "UC-06 Default owner: deepest session" as UC06
+  usecase "UC-07 Tie: nobody owns" as UC07
+  usecase "UC-08 Assign file or folder" as UC08
+  usecase "UC-09 Change or remove assignment" as UC09
+  usecase "UC-10 Session closes" as UC10
+  usecase "UC-16 Owner session offered first" as UC16
+  usecase "UC-11 Send to one session" as UC11
+  usecase "UC-12 Fill prompt, never submit" as UC12
+  usecase "UC-13 Refuse unsafe send" as UC13
+  usecase "UC-14 Find in Emacs help" as UC14
+}
+
+Reviewer --> UC01
+Reviewer --> UC02
+Reviewer --> UC03
+Reviewer --> UC04
+Reviewer --> UC15
+Reviewer --> UC08
+Reviewer --> UC09
+Reviewer --> UC16
+Reviewer --> UC11
+Reviewer --> UC14
+UC05 ..> UC15 : <<extend>> stale
+UC11 ..> UC06 : <<include>>
+UC11 ..> UC07 : <<include>>
+UC11 ..> UC08 : <<extend>> unowned
+UC11 ..> UC12 : <<include>>
+UC11 ..> UC13 : <<include>>
+UC10 ..> UC09 : ends
+UC16 ..> UC06 : <<include>>
+UC12 --> Session
+UC13 --> Session
+@enduml

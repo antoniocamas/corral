@@ -1,0 +1,69 @@
+case: claude 5 lines
+first-landmark-on-screen: nil
+last-landmark-on-screen: nil
+cursor-offset-in-screen: 376
+
+=== BEFORE PASTE ===
+
+ ▐▛███▛█   Claude Code v2.1.325
+▝▜██████▀  Sonnet 5.5 · Claude Pro
+ ▝▝   ▝▝   ~/Workspace/emacs_devel/corral
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                          ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────── WP-001 resume ─
+❯ Try "refactor lint-check.el"
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⚠ Transcript saving is off — inherited CLAUDE_CODE_CHILD_SESSION marker · restart with CLAUDE_CODE_FORCE_…
+  Sonnet 5.5  ctx: --%
+  ⏸ manual mode on
+
+=== AFTER PASTE ===
+
+ ▐▛███▛█   Claude Code v2.1.325
+▝▜██████▀  Sonnet 5.5 · Claude Pro
+ ▝▝   ▝▝   ~/Workspace/emacs_devel/corral
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                          ◐ medium · /effort
+────────────────────────────────────────────────────────────────────────────────────────────── WP-001 resume ─
+❯ [Pasted text #1 +5 lines]
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⚠ Transcript saving is off — inherited CLAUDE_CODE_CHILD_SESSION marker · restart with CLAUDE_CODE_FORCE_…
+  Sonnet 5.5  ctx: --%
+  paste again to expand
+

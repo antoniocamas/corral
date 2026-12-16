@@ -1,0 +1,20 @@
+@startuml
+left to right direction
+package "New" {
+  [corral-comments.el\nstore, overlays, anchoring, commands, mode] as CM
+  [corral-owner.el\nownership, assignments] as OW
+  [corral-send.el\nmessage, guard, fill, landing] as SD
+}
+package "Modified" {
+  [corral-core.el\nregistry, attention order] as CORE
+  [corral-harness.el + harness files\nprompt-state slot] as HAR
+  [corral-vterm.el\nfill primitive] as VT
+}
+SD --> CM : pending comments
+SD --> OW : owner, pick
+SD --> HAR : prompt-state
+SD --> VT : fill
+OW --> CORE : live sessions, directory
+OW ..> CORE : session-change-hook (prune)
+OW ..> CORE : sets preferred-function
+@enduml

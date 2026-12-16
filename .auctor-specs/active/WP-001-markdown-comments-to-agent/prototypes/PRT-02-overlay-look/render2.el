@@ -1,0 +1,16 @@
+;; PRT-02 helper: renders list + mouse-edit screenshots from a throwaway Emacs.
+(defun shot (name)
+  (with-temp-file (concat default-directory name ".png")
+    (set-buffer-multibyte nil) (insert (x-export-frames nil 'png))))
+(defun go ()
+  (setq prt2-place 'margin) (prt2-place-cycle)
+  (switch-to-buffer "sample.md") (delete-other-windows)
+  (prt2-list)
+  (run-at-time 1 nil (lambda () (shot "shot-mouse-list")))
+  (run-at-time 2 nil (lambda ()
+    (with-current-buffer "*PRT-02 comments*"
+      (prt2--edit (car (prt2--live))))))
+  (run-at-time 3 nil (lambda () (shot "shot-mouse-edit-prompt")
+    (delete-minibuffer-contents) (insert "why three? make it a config value") (exit-minibuffer)))
+  (run-at-time 4 nil (lambda () (prt2--delete (nth 1 (prt2--live))) (prt2-list)))
+  (run-at-time 5 nil (lambda () (shot "shot-mouse-after-edit-delete") (kill-emacs))))

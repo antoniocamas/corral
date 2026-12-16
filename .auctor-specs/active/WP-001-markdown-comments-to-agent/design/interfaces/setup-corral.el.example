@@ -1,0 +1,61 @@
+;;; setup-corral --- corral setup -*- lexical-binding: t; -*-
+
+;;; Code:
+
+(defun corral--sync-upgrade ()
+  "Fast-forward corral's package-vc checkout, synchronously, before load."
+  (let* ((desc (cadr (assq 'corral package-alist)))
+         (dir (and desc (package-desc-dir desc))))
+    (when (and dir (file-directory-p (expand-file-name ".git" dir)))
+      (let ((default-directory dir)
+            (load-path (cons dir load-path)))
+        (call-process "git" nil nil nil "fetch" "origin")
+        (call-process "git" nil nil nil "merge" "--ff-only" "origin/main")
+        (dolist (el (directory-files dir t "\\.el\\'"))
+          (let ((elc (concat el "c")))
+            (when (or (not (file-exists-p elc))
+                      (file-newer-than-file-p el elc))
+              (byte-compile-file el))))))))
+
+(if (package-installed-p 'corral)
+    (corral--sync-upgrade)
+  (package-vc-install "https://github.com/antoniocamas/corral"))
+(require 'corral)
+(corral-comments-mode 1)
+
+(defun corral-configure ()
+  "Register launch variants and bind keys; `corral-reload-from-source' reruns it."
+  ;; (corral-harness-add-variant 'claude "yolo" "claude --dangerously-skip-permissions")
+  (global-set-key (kbd "C-c C-SPC") #'corral-switch-to-attention)
+  (global-set-key (kbd "C-c l") corral-launch-map)
+  (global-set-key (kbd "C-c p") #'corral-show-panel)
+  (global-set-key (kbd "C-c c") corral-comments-map))
+(corral-configure)
+
+(with-eval-after-load 'vterm
+  (dolist (key '("C-c C-SPC" "C-c l" "C-c p"))
+    (add-to-list 'vterm-keymap-exceptions key)))
+
+(defun corral-reload-from-source (dev-dir)
+  "Reload every corral feature from the checkout DEV-DIR, uncommitted changes included."
+  (interactive
+   (list (read-directory-name "Reload corral from checkout: " default-directory nil t)))
+  (unless (file-exists-p (expand-file-name "corral.el" dev-dir))
+    (user-error "No corral.el in %s" dev-dir))
+  (when (and (boundp 'corral-scrape--timer) corral-scrape--timer)
+    (cancel-timer corral-scrape--timer))
+  (dolist (feature (copy-sequence features))
+    (let ((name (symbol-name feature)))
+      (when (or (equal name "corral") (string-prefix-p "corral-" name))
+        (unload-feature feature t))))
+  (mapatoms (lambda (sym)
+              (when (and (facep sym) (string-prefix-p "corral-" (symbol-name sym)))
+                (setplist sym nil))))
+  (let ((load-path (cons (expand-file-name dev-dir) load-path)))
+    (require 'corral))
+  (corral-comments-mode 1)
+  (corral-configure)
+  (corral-recover-sessions))
+
+(provide 'setup-corral)
+;;; setup-corral.el ends here
