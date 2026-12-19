@@ -1,0 +1,32 @@
+;;; t18.el --- PRT-01 THROWAWAY: TRAMP tuning ablation  -*- lexical-binding: t; -*-
+;; Usage: FLAGS=sh,locks emacs -Q --batch -l t18.el   (FLAGS: sh locks autosave vc cache nobackup)
+(require 'tramp)
+(setq tramp-shell-prompt-pattern
+      "\\(?:^\\|\r\\)[^]#$%>\n]*#?[]#$%>] *\\(?:# [^\n]* \\)?\\(\e\\[[0-9;]*[a-zA-Z] *\\)*")
+(setq tramp-verbose 1)
+(defconst prt-flags (split-string (or (getenv "FLAGS") "") "," t))
+(defun prt-on (f) (member f prt-flags))
+(when (prt-on "sh") (add-to-list 'tramp-connection-properties (list (regexp-quote "/ssh:remote-host:") "remote-shell" "/bin/sh")))
+(when (prt-on "locks") (setq remote-file-name-inhibit-locks t))
+(when (prt-on "autosave") (setq remote-file-name-inhibit-auto-save t remote-file-name-inhibit-auto-save-visited t))
+(when (prt-on "vc") (setq vc-handled-backends nil))
+(when (prt-on "cache") (setq remote-file-name-inhibit-cache 600))
+(when (prt-on "nobackup") (setq make-backup-files nil))
+(defconst d "/ssh:remote-host:/work/project/")
+(defvar prt-out nil)
+(defmacro prt-t (label &rest body)
+  `(let ((t0 (float-time)))
+     (condition-case e (progn ,@body) (error (princ (format "ERR %S\n" e))))
+     (push (cons ,label (round (* 1000 (- (float-time) t0)))) prt-out)))
+(file-directory-p d)                    ; connect, untimed
+(prt-t "ff1" (find-file-noselect (concat d "doc-0.md")))
+(prt-t "ff2" (find-file-noselect (concat d "doc-b.md")))
+(prt-t "ff3" (find-file-noselect (concat d "doc-c.md")))
+(prt-t "exists x20 repeat"
+       (dotimes (_ 2) (dotimes (i 10) (file-exists-p (concat d "nope" (number-to-string i))))))
+(prt-t "save (open+edit+save)"
+       (with-current-buffer (find-file-noselect (concat d "scratch/.prt01-probe"))
+         (insert "x") (save-buffer) (set-buffer-modified-p nil) (kill-buffer)))
+(delete-file (concat d "scratch/.prt01-probe"))
+(princ (format "%-22s %s\n" (or (getenv "FLAGS") "base")
+               (mapconcat (lambda (c) (format "%s=%d" (car c) (cdr c))) (reverse prt-out) "  ")))

@@ -1,0 +1,10 @@
+(defun prt-fmt (xs) (format "%S" (mapcar (lambda (x) (round (* 1000 x))) xs)))
+(setq prt-result
+ (let* ((l (prt-spawn "*local*" "/bin/bash --norc"))
+        (_ (prt-pump 1.0))
+        (lr (prt-echo-rtt l 10))
+        (b (prt-spawn "*ssh-plain*" "ssh remote-host")))
+   (prt-wait b "connected to:" 30)
+   (prt-pump 1.5)
+   (let ((r (prt-echo-rtt b 12)))
+     (format "local line %s %s\nssh   line %s %s" (prt-stats lr) (prt-fmt lr) (prt-stats r) (prt-fmt r)))))

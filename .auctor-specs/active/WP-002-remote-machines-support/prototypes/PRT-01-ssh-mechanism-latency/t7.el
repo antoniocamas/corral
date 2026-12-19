@@ -1,0 +1,13 @@
+(setq prt-result
+ (let* ((out nil)
+        (l (prt-spawn "*local*" "/bin/bash --norc"))
+        (r (prt-spawn "*ssh*" "ssh remote-host")))
+   (prt-wait r "connected to:" 30) (prt-pump 1.5) (prt-pump 0.5)
+   (dolist (d '(0.1 0.03 0.01))
+     (setq vterm-timer-delay d)
+     (push (format "delay=%.2f local: %s" d (prt-keytest l 12)) out)
+     (push (format "delay=%.2f ssh  : %s" d (prt-keytest r 12)) out))
+   (setq vterm-timer-delay 0.1)
+   (push (format "local %s" (prt-pastetest l)) out)
+   (push (format "ssh   %s" (prt-pastetest r)) out)
+   (mapconcat #'identity (nreverse out) "\n")))
