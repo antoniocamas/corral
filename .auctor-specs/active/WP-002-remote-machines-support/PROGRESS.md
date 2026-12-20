@@ -22,7 +22,7 @@
 | # | Task | Iter | Status | Completed |
 |---|------|------|--------|-----------|
 | 01 | One place for real names and the session directory | 1 | done | 2026-12-20 |
-| 02 | Host in session identity | 1 | pending | — |
+| 02 | Host in session identity | 1 | done | 2026-12-20 |
 | 03 | Remote sessions: launch, remembered sessions, link watch and reattach | 1 | pending | — |
 | 04 | Comments on remote files: same-machine ownership and remote message entries | 1 | pending | — |
 | 05 | Example config, governing rules, closing regression and manual checks | 1 | pending | — |

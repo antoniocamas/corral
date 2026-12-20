@@ -18,9 +18,15 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   buffer-local variable out from under an otherwise-untouched vterm
   buffer -- see the "Reload vs. persistence" note below.
   Public readers for other files: `corral-live-sessions`,
-  `corral-session-get` and `corral-session-directory` (the session's
-  real directory, never stored), with `corral-session-directory-of`
-  for a session plist. `corral--real-name` is the one rule for a
+  `corral-session-get` and `corral-session-directory`, with
+  `corral-session-directory-of` for a session plist. A remote
+  session's directory is stored at registration, as `:directory`,
+  because its buffer's own directory is local; a local session's is
+  computed at call time and never stored. A remote session also
+  carries `:host`, `:user`, `:persist` (its host's persistence tool as
+  configured) and `:persist-name` (that tool's name for it), passed as
+  the REMOTE argument of `corral--register`; a local session has none
+  of these keys. `corral--real-name` is the one rule for a
   file's real name: `file-truename` for a local file, a lexical
   expansion for a remote one, so no comparison opens a connection.
   Also `corral-switch-to-attention`, ordering candidates
@@ -51,9 +57,10 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   driven off `window-configuration-change-hook` and
   `window-selection-change-functions` so those markers stay live; the
   refresh is panel-only and touches no window configuration, so there
-  is no feedback loop. `corral-show-panel`, `corral-rename-session`
-  (new suffix: panel label, buffer name and stashed process property),
-  `corral-switch-to-session`.
+  is no feedback loop. A remote session's label ends in `@<host>`.
+  `corral-show-panel`, `corral-rename-session`
+  (new suffix: panel label, buffer name and stashed process property;
+  the host is kept), `corral-switch-to-session`.
 - `corral-vterm.el` — vterm glue: `corral--vterm-spawn`,
   `corral--vterm-send-command`, `corral--buffer-tail` (character-budget
   tail extraction for screen-scraping harnesses). Also records the
@@ -65,8 +72,12 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   (the terminal cursor's offset inside the tail).
 - `corral-harness.el` — the `corral-harness` struct, the variant table
   (`corral-harness-add-variant`), `corral--do-launch`,
-  `corral--project-root-name`. The struct also has optional
-  `prompt-state` and `paste-placeholder` slots (detection of an empty or
+  `corral--project-root-name`. Buffer names are
+  `*<harness>[-<variant>]-<suffix>[@<host>]*`
+  (`corral--session-buffer-name`); `corral--split-host` takes the host
+  back off before `corral--infer-session-info` reads the rest. The
+  struct also has optional `prompt-state` and `paste-placeholder`
+  slots (detection of an empty or
   drafted prompt; nil by default). Also the launch entry points
   `corral-launch` (a completion dispatcher over every variant) and
   `corral-launch-map` (a prefix keymap), whose keys are generated from
@@ -182,6 +193,8 @@ What does survive is a live process's own property list -- entirely
 outside any file's `load-history`, so `unload-feature` has no way to
 touch it. `corral--register` therefore also stashes
 pane-id/harness/variant/suffix as process properties (`process-put`),
+together with a remote session's host, user, directory, persistence
+tool and that tool's session name,
 and `corral-recover-sessions` walks `(process-list)` afterward to
 re-`corral--register` any live one whose properties aren't yet back in
 `corral--sessions`. Recovered sessions start at state `unknown` -- only

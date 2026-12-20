@@ -250,5 +250,56 @@ suffix stashed on its process."
       (should-not (equal (buffer-name b) "*claude-x*"))
       (should (equal (corral-session-get "pb" :suffix) "x")))))
 
+(ert-deftest corral-panel-test-label-carries-host ()
+  "A remote session's label ends in `@<host>'; a local one has none."
+  (corral-panel-test--with-sessions
+    (corral-harness-register
+     (make-corral-harness :id 'kiro :abbrev "kr"
+                          :strategy 'scrape :classifier #'ignore))
+    (should (equal (corral--panel-label
+                    '(:harness kiro :suffix "proj" :host "remote-host"))
+                   "kr-proj@remote-host"))
+    (should (equal (corral--panel-label
+                    '(:harness kiro :variant "hostb" :suffix "my-proj"
+                               :host "hostb"))
+                   "kr-hostb-my-proj@hostb"))
+    (should (equal (corral--panel-label '(:harness claude :suffix "web"))
+                   "cl-web"))))
+
+(ert-deftest corral-panel-test-same-suffix-on-hosts-distinct ()
+  "Three sessions with one suffix on two hosts and locally read apart,
+and attention order across them follows state alone."
+  (corral-panel-test--with-sessions
+    (mk "a" 'working)
+    (mk "b" 'blocked)
+    (mk "c" 'idle)
+    (dolist (s '(("a" . "remote-host") ("b" . "hostb")))
+      (puthash (car s) (plist-put (plist-put (gethash (car s) corral--sessions)
+                                             :suffix "proj")
+                                  :host (cdr s))
+               corral--sessions))
+    (puthash "c" (plist-put (gethash "c" corral--sessions) :suffix "proj")
+             corral--sessions)
+    (let ((labels (mapcar (lambda (id)
+                            (corral--panel-label (gethash id corral--sessions)))
+                          '("a" "b" "c"))))
+      (should (equal labels
+                     '("cl-proj@remote-host" "cl-proj@hostb" "cl-proj"))))
+    (should (equal (corral--attention-sorted-pane-ids) '("b" "c" "a")))))
+
+(ert-deftest corral-panel-test-rename-keeps-host ()
+  "Renaming a remote session keeps `@<host>' in buffer name and label."
+  (corral-panel-test--with-sessions
+    (let ((b (mk "p1" 'idle)))
+      (puthash "p1" (plist-put (gethash "p1" corral--sessions)
+                               :host "remote-host")
+               corral--sessions)
+      (corral-rename-session "p1" "api")
+      (should (equal (buffer-name b) "*claude-api@remote-host*"))
+      (should (equal (process-get (get-buffer-process b) 'corral-suffix)
+                     "api"))
+      (should (corral-panel-test--line-for
+               (corral-panel-test--render-string) "cl-api@remote-host")))))
+
 (provide 'corral-panel-tests)
 ;;; corral-panel-tests.el ends here

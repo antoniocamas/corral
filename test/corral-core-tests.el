@@ -86,6 +86,46 @@ with the same pane-id, harness, variant and suffix."
       (should (equal (plist-get session :suffix) "widgets"))
       (should (eq (plist-get session :state) 'unknown)))))
 
+(defconst corral-core-test--remote
+  '(:host "remote-host" :user "me" :directory "/ssh:me@remote-host:/home/me/proj/"
+          :persist "tmux" :persist-name "corral-proj-3f9a1c")
+  "A remote plist as a launch passes it to `corral--register'.")
+
+(ert-deftest corral-core-test-register-remote-stores-keys-and-properties ()
+  "REMOTE's keys go into the session and onto the process."
+  (corral-core-test--with-fake-session buffer proc
+    (corral--register "pane-r" buffer 'kiro nil "proj" corral-core-test--remote)
+    (dolist (pair '((:host . corral-host) (:user . corral-user)
+                    (:directory . corral-directory) (:persist . corral-persist)
+                    (:persist-name . corral-persist-name)))
+      (should (equal (corral-session-get "pane-r" (car pair))
+                     (plist-get corral-core-test--remote (car pair))))
+      (should (equal (process-get proc (cdr pair))
+                     (plist-get corral-core-test--remote (car pair)))))))
+
+(ert-deftest corral-core-test-register-local-has-no-remote-keys ()
+  "Without REMOTE, neither the session nor the process carries a host."
+  (corral-core-test--with-fake-session buffer proc
+    (corral--register "pane-l" buffer 'claude nil "web")
+    (dolist (key '(:host :user :directory :persist :persist-name))
+      (should-not (plist-member (gethash "pane-l" corral--sessions) key)))
+    (should-not (process-get proc 'corral-host))
+    (should-not (corral--process-remote proc))))
+
+(ert-deftest corral-core-test-recover-sessions-restores-remote ()
+  "Reload recovery restores host, user, directory and persistence."
+  (corral-core-test--with-fake-session buffer proc
+    (corral--register "pane-z" buffer 'kiro nil "proj" corral-core-test--remote)
+    (remhash "pane-z" corral--sessions)
+    (with-current-buffer buffer (kill-local-variable 'corral--pane-id))
+    (corral-recover-sessions)
+    (should (eq (corral-session-get "pane-z" :state) 'unknown))
+    (dolist (key '(:host :user :directory :persist :persist-name))
+      (should (equal (corral-session-get "pane-z" key)
+                     (plist-get corral-core-test--remote key))))
+    (should (equal (corral-session-directory "pane-z")
+                   "/ssh:me@remote-host:/home/me/proj/"))))
+
 (ert-deftest corral-core-test-recover-sessions-skips-already-tracked ()
   "A session still present in `corral--sessions' is left alone --
 recovery doesn't clobber its current state back to `unknown'."

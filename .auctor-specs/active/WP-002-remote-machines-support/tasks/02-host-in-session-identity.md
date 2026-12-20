@@ -55,12 +55,12 @@ Files affected: `corral-core.el`, `corral-harness.el`, `corral-panel.el`, their 
   for a local one.
 
 ## Definition of Done
-- [ ] Graduation: UC-002-03, UC-002-04, UC-002-05-S1: `test` — the tests above.
-- [ ] Documentation: `docs/architecture.md` — the new session keys; the remote session directory is
+- [x] Graduation: UC-002-03, UC-002-04, UC-002-05-S1: `test` — the tests above.
+- [x] Documentation: `docs/architecture.md` — the new session keys; the remote session directory is
       stored and local ones are computed; `@host` in buffer names; "Reload vs. persistence": the
       stashed identity includes host, user, directory, persistence tool and its session name.
-- [ ] Documentation: docstrings of `corral-session-get`, `corral-session-directory`,
+- [x] Documentation: docstrings of `corral-session-get`, `corral-session-directory`,
       `corral-rename-session` (the host is kept).
-- [ ] Tests: `skill: corral-test`.
-- [ ] Regression: full ERT suite via `skill: corral-test`; no existing test edited.
-- [ ] Code checks: `skill: corral-compile` clean, `skill: corral-lint` clean.
+- [x] Tests: `skill: corral-test`.
+- [x] Regression: full ERT suite via `skill: corral-test`; no existing test edited.
+- [x] Code checks: `skill: corral-compile` clean, `skill: corral-lint` clean.

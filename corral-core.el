@@ -168,7 +168,24 @@ Checking the registry closes that gap whatever reset the counter."
              (gethash id corral--sessions)))
     id))
 
-(defun corral--register (pane-id buffer harness-id variant-name &optional suffix)
+(defconst corral--remote-properties
+  '((:host . corral-host)
+    (:user . corral-user)
+    (:directory . corral-directory)
+    (:persist . corral-persist)
+    (:persist-name . corral-persist-name))
+  "Remote session keys and the process properties that stash them.")
+
+(defun corral--process-remote (proc)
+  "Return the remote plist stashed on PROC, or nil for a local session.
+See `corral--register' for its keys."
+  (when (process-get proc 'corral-host)
+    (cl-loop for (key . prop) in corral--remote-properties
+             for value = (process-get proc prop)
+             when value append (list key value))))
+
+(defun corral--register (pane-id buffer harness-id variant-name
+                                 &optional suffix remote)
   "Track BUFFER under PANE-ID for HARNESS-ID/VARIANT-NAME.
 Initial state is `unknown' until the harness's detection strategy
 reports something real.  SUFFIX, when given, is the session-name
@@ -176,8 +193,15 @@ suffix chosen at launch time (see `corral--do-launch') -- stored
 separately so the panel can build a short label directly instead of
 parsing it back out of the buffer's real name.
 
-Also stashes PANE-ID/HARNESS-ID/VARIANT-NAME/SUFFIX as properties on
-BUFFER's process, not just in `corral--sessions' or a buffer-local
+REMOTE, when given, makes this a remote session: a plist of `:host',
+`:user', `:directory' (its TRAMP directory, with a trailing slash),
+`:persist' (the host's persistence tool as configured) and
+`:persist-name' (that tool's name for the session).  Its keys are
+merged into the session; a local session has none of them.
+
+Also stashes PANE-ID/HARNESS-ID/VARIANT-NAME/SUFFIX and every non-nil
+REMOTE key as properties on BUFFER's process, not just in
+`corral--sessions' or a buffer-local
 variable -- a process's property list is untouched by `unload-feature'
 \(verified directly: a buffer-local variable's value is NOT, it gets
 cleared the moment its defining file is unloaded\), so this is what
@@ -185,8 +209,12 @@ lets `corral-recover-sessions' reconstruct a session that
 `corral-reload-from-source' wiped out from under a still-running vterm
 buffer."
   (puthash pane-id
-           (list :buffer buffer :harness harness-id :variant variant-name
-                 :suffix suffix :state 'unknown :updated-at (current-time))
+           (append (list :buffer buffer :harness harness-id
+                         :variant variant-name :suffix suffix
+                         :state 'unknown :updated-at (current-time))
+                   (cl-loop for (key . _) in corral--remote-properties
+                            for value = (plist-get remote key)
+                            when value append (list key value)))
            corral--sessions)
   (with-current-buffer buffer
     (setq-local corral--pane-id pane-id)
@@ -197,7 +225,10 @@ buffer."
         (process-put proc 'corral-pane-id pane-id)
         (process-put proc 'corral-harness harness-id)
         (process-put proc 'corral-variant variant-name)
-        (process-put proc 'corral-suffix suffix))))
+        (process-put proc 'corral-suffix suffix)
+        (cl-loop for (key . prop) in corral--remote-properties
+                 for value = (plist-get remote key)
+                 when value do (process-put proc prop value)))))
   (run-hooks 'corral-session-change-hook))
 
 (defvar-local corral--pane-id nil
@@ -247,7 +278,8 @@ scrape detection reads the buffer and never the environment."
         (corral--register pane-id buffer
                            (process-get proc 'corral-harness)
                            (process-get proc 'corral-variant)
-                           (process-get proc 'corral-suffix)))
+                           (process-get proc 'corral-suffix)
+                           (corral--process-remote proc)))
       ;; Stashed id is already taken by a DIFFERENT live buffer: a
       ;; baked-in duplicate. Give this one a fresh, free id so both
       ;; survive instead of one clobbering the other.
@@ -259,7 +291,8 @@ scrape detection reads the buffer and never the environment."
           (corral--register fresh buffer
                              (process-get proc 'corral-harness)
                              (process-get proc 'corral-variant)
-                             (process-get proc 'corral-suffix)))))))
+                             (process-get proc 'corral-suffix)
+                             (corral--process-remote proc)))))))
 
 (defun corral--process-environ-value (pid var)
   "Return VAR's value from PID's environment via /proc/PID/environ.
@@ -358,8 +391,10 @@ Only sessions whose buffer is still live are included."
     out))
 
 (defun corral-session-get (pane-id key)
-  "Return KEY (`:buffer', `:harness', `:suffix' or `:state') of session PANE-ID.
-Return nil when PANE-ID is not tracked."
+  "Return KEY of session PANE-ID, or nil when PANE-ID is not tracked.
+KEY is one of `:buffer', `:harness', `:variant', `:suffix', `:state'
+and `:updated-at', or, for a remote session only, `:host', `:user',
+`:directory', `:persist' and `:persist-name' (see `corral--register')."
   (plist-get (gethash pane-id corral--sessions) key))
 
 (defun corral--real-name (file)
@@ -385,6 +420,8 @@ time.  Return nil when the session's buffer is gone."
 
 (defun corral-session-directory (pane-id)
   "Return the real directory of session PANE-ID, with a trailing slash.
+A remote session's directory is stored at launch, since its buffer's
+own directory is local; a local session's is computed at call time.
 See `corral-session-directory-of'.  Return nil when the session or its
 buffer is gone."
   (let ((session (gethash pane-id corral--sessions)))

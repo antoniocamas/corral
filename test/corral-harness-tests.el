@@ -143,5 +143,39 @@ loudly here instead of offering a launcher that can never work."
     (should (eq (corral-harness-prompt-state h) ps))
     (should (eq (corral-harness-paste-placeholder h) pp))))
 
+(ert-deftest corral-harness-test-session-buffer-name-with-host ()
+  "A host is appended as `@<host>' inside the stars; no host, no `@'."
+  (should (equal (corral--session-buffer-name 'kiro nil "proj" "remote-host")
+                 "*kiro-proj@remote-host*"))
+  (should (equal (corral--session-buffer-name 'kiro "hostb" "my-proj" "hostb")
+                 "*kiro-hostb-my-proj@hostb*"))
+  (should (equal (corral--session-buffer-name 'claude nil "web")
+                 "*claude-web*"))
+  (should (equal (corral--session-buffer-name 'kiro nil "api" "remote-host")
+                 "*kiro-api@remote-host*")))
+
+(ert-deftest corral-harness-test-split-host ()
+  "The host is the text after the last `@'; none or an empty one is nil."
+  (should (equal (corral--split-host "*kiro-proj@remote-host*")
+                 '("kiro-proj" . "remote-host")))
+  (should (equal (corral--split-host "*kiro-hostb-my-proj@hostb*")
+                 '("kiro-hostb-my-proj" . "hostb")))
+  (should (equal (corral--split-host "*claude-web*") '("claude-web")))
+  (should (equal (corral--split-host "*claude-a@b@host-1*")
+                 '("claude-a@b" . "host-1")))
+  (should (equal (corral--split-host "*claude-web@*") '("claude-web@"))))
+
+(ert-deftest corral-harness-test-infer-after-split-host ()
+  "Inferring from the base name keeps harness, variant and suffix."
+  (corral-harness-test--with-clean-registry
+    (reg 'kiro)
+    (var 'kiro "hostb" "kiro-cli chat")
+    (should (equal (corral--infer-session-info
+                    (car (corral--split-host "*kiro-hostb-my-proj@hostb*")))
+                   '(kiro "hostb" . "my-proj")))
+    (should (equal (corral--infer-session-info
+                    (car (corral--split-host "*kiro-proj@remote-host*")))
+                   '(kiro nil . "proj")))))
+
 (provide 'corral-harness-tests)
 ;;; corral-harness-tests.el ends here

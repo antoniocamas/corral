@@ -80,18 +80,21 @@ working/blocked/idle state colour, which stays on the state word."
 
 (defun corral--panel-label (session)
   "Return a short label for SESSION.
-The shape is <harness-abbrev>[-<variant>]-<suffix>, for example
-\"cl-zai-myproject\".  Falls back to the tracked buffer's real
-name when no suffix was recorded (a session registered some way other
-than through `corral--do-launch')."
+The shape is <harness-abbrev>[-<variant>]-<suffix>[@<host>], for
+example \"cl-zai-myproject\" or \"kr-proj@remote-host\".  Falls back
+to the tracked buffer's real name when no suffix was recorded (a
+session registered some way other than through `corral--do-launch')."
   (let* ((harness-id (plist-get session :harness))
          (variant (plist-get session :variant))
-         (suffix (plist-get session :suffix)))
+         (suffix (plist-get session :suffix))
+         (host (plist-get session :host)))
     (if suffix
         (let* ((harness (corral-harness-get harness-id))
                (abbrev (or (and harness (corral-harness-abbrev harness))
                            (symbol-name harness-id))))
-          (mapconcat #'identity (delq nil (list abbrev variant suffix)) "-"))
+          (concat (mapconcat #'identity (delq nil (list abbrev variant suffix))
+                             "-")
+                  (if host (concat "@" host) "")))
       (let ((buffer (plist-get session :buffer)))
         (if (buffer-live-p buffer) (buffer-name buffer) (symbol-name harness-id))))))
 
@@ -246,7 +249,8 @@ of clobbering this one."
   "Rename session PANE-ID to SUFFIX.
 Interactively, PANE-ID is the session at point in the panel, or the
 current buffer's session, and SUFFIX is read with the current one as
-default.  The panel label and the buffer name both follow."
+default.  The panel label and the buffer name both follow.  A remote
+session keeps its `@<host>': only the suffix is renamed."
   (interactive
    (let* ((pane-id (if (derived-mode-p 'corral-panel-mode)
                        (car (corral--session-at-point))

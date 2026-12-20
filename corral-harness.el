@@ -94,19 +94,34 @@ DIRECTORY is inside one, else DIRECTORY's own basename."
   :type 'boolean
   :group 'corral)
 
-(defun corral--session-buffer-name (harness-id variant-name suffix)
+(defun corral--session-buffer-name (harness-id variant-name suffix
+                                               &optional host)
   "Return the buffer name for HARNESS-ID/VARIANT-NAME/SUFFIX.
-The shape is `*<harness>[-<variant>]-<suffix>*', the one
-`corral--infer-session-info' parses back."
-  (format "*%s*" (mapconcat #'identity
-                            (delq nil (list (symbol-name harness-id)
-                                            variant-name suffix))
-                            "-")))
+The shape is `*<harness>[-<variant>]-<suffix>*', or
+`*<harness>[-<variant>]-<suffix>@<host>*' for a session on HOST; the
+one `corral--split-host' and `corral--infer-session-info' parse back."
+  (format "*%s%s*"
+          (mapconcat #'identity
+                     (delq nil (list (symbol-name harness-id)
+                                     variant-name suffix))
+                     "-")
+          (if host (concat "@" host) "")))
+
+(defun corral--split-host (name)
+  "Split buffer NAME into (BASE . HOST).
+NAME loses its surrounding *...*; HOST is the text after its last `@'
+when that is non-empty, BASE what precedes it.  With no host, BASE is
+the whole stripped name and HOST is nil."
+  (let ((stripped (corral--strip-buffer-name name)))
+    (if (string-match "\\`\\(.*\\)@\\([^@]+\\)\\'" stripped)
+        (cons (match-string 1 stripped) (match-string 2 stripped))
+      (cons stripped nil))))
 
 (defun corral--rename-session (pane-id suffix)
   "Rename session PANE-ID to SUFFIX.
 Update the panel label, the suffix stashed on the process for
-`corral-recover-sessions', and the buffer name."
+`corral-recover-sessions', and the buffer name, which keeps the
+session's host."
   (let* ((session (gethash pane-id corral--sessions))
          (buffer (plist-get session :buffer)))
     (unless (buffer-live-p buffer)
@@ -118,7 +133,8 @@ Update the panel label, the suffix stashed on the process for
       (rename-buffer (corral--session-buffer-name
                       (plist-get session :harness)
                       (plist-get session :variant)
-                      suffix)
+                      suffix
+                      (plist-get session :host))
                      t))
     (run-hooks 'corral-session-change-hook)))
 
@@ -257,7 +273,8 @@ process already running inside it. Only works where
     (unless proc
       (user-error "No live process in buffer `%s'" buffer))
     (unless harness-id
-      (let ((inferred (corral--infer-session-info (buffer-name buf))))
+      (let ((inferred (corral--infer-session-info
+                       (car (corral--split-host (buffer-name buf))))))
         (unless inferred
           (user-error "Could not infer a harness from buffer name `%s' \
 (stripped to `%s'; known harnesses: %s) -- pass HARNESS-ID explicitly"
