@@ -1,0 +1,112 @@
+   0.81   typed: ssh -t bash-host 'cd '\''/tmp/corral prt04'\'' && mkdir -p ~/.cache && dtach -A ~/.cache/corral-corral-t4-00000c.sock -E -z -r winch sh -c claude'
+   1.02   idle title=nil
+   1.64   idle title="✳ Claude Code"
+   3.72 SNAP startup state=idle title="✳ Claude Code"
+ ▐▛███▛█   Claude Code v2.1.353
+▝▜██████▀  Sonnet 5.5 with medium effort · Claude Pro
+ ▝▝   ▝▝   /tmp/corral prt04
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Try "fix typecheck errors"
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Sonnet 5.5  ctx: --%
+  ⏸ manual mode on
+
+---
+   3.72 == long turn
+   4.52   working title="✳ Claude Code"
+   4.73   working title="◐ Claude Code"
+   5.19   working title="◐ Lighthouse keeper story"
+   5.39   working title="◑ Lighthouse keeper story"
+   6.65   working title="◐ Lighthouse keeper story"
+   7.69   working title="◑ Lighthouse keeper story"
+   8.52   working title="◐ Lighthouse keeper story"
+   9.57   working title="◑ Lighthouse keeper story"
+  10.40   working title="◐ Lighthouse keeper story"
+  11.45   working title="◑ Lighthouse keeper story"
+  11.87   idle title="✳ Lighthouse keeper story"
+  11.87 RESULT long turn: (working idle)
+  11.87 == drop mid-turn
+  15.44   children before drop: (595402)
+  16.95   children after drop: nil
+  16.95 SNAP after-drop state=working title="◐ Lighthouse keeper story"
+  "Perfectly," said Tomas. "But I'll be staying on."
+
+✻ Cooked for 7s · done 21:52
+
+❯ Write a 400-word story about a desert caravan. Do not use any tools.                                                                                         
+
+● The Salt Road
+
+  Amira had been leading caravans across the Qarun desert for twenty years, and she had never seen the dunes behave like this.
+
+  They had shifted overnight. The landmarks her grandmother taught her, the twin rock spires and the dry well, were buried or gone. Forty camels plodded behind
+  her, loaded with salt blocks, indigo cloth, and dried figs. Twelve traders rode among them, and every one of them had stopped speaking at noon.
+
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Killed                     ssh -t bash-host 'cd '\''/tmp/corral prt04'\'' && mkdir -p ~/.cache && dtach -A ~/.cache/corral-corral-t4-00000c.sock -E -z -r win
+ch sh -c claude'───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+bash-5.3$ .5  ctx: 8.0%  5h: 1% (resets 00:50 CET)  7d: 1% (resets Thu 08:00 CET)
+  ⏸ manual mode on · esc to interrupt
+
+---
+  17.24   bg bash-host "test -S ~/.cache/corral-corral-t4-00000c.sock" -> exit 0 
+  42.25 == attach
+  42.75 LINE before C-u: "  ⏸ manual mode on · esc to interrupt"
+  43.26 LINE after C-u: "  ⏸ manual mode on · esc to interrupt"
+  43.26   typed: ssh -t bash-host 'dtach -a ~/.cache/corral-corral-t4-00000c.sock -E -z -r winch'
+  44.27 SNAP after-attach-1s state=working title="◐ Lighthouse keeper story"
+
+---
+  47.28 SNAP after-attach-4s state=working title="◐ Lighthouse keeper story"
+
+---
+  47.49   working title="◐ Lighthouse keeper story"
+ 107.47 RESULT after attach: (working)
+ 107.48 SNAP after-attach-settled state=working title="◐ Lighthouse keeper story"
+
+---
+ 107.48 == kill
+ 107.85   bg bash-host "pkill -f -- '-A [^ ]*corral-corral-t4-00000c.sock'" -> exit 0 
+ 111.21   bg bash-host "test -S ~/.cache/corral-corral-t4-00000c.sock" -> exit 1 
+ 111.21 children after kill: nil
+ 111.21 SNAP after-kill state=working title="◐ Lighthouse keeper story"
+[EOF - dtach terminating]
+Connection to 192.0.2.10 closed.
+bash-5.3$ 
+
+---

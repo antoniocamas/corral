@@ -1,0 +1,56 @@
+   0.01 == bash-host
+   0.43 new=0
+mouse off
+prefix None
+set-titles on
+set-titles-string "#{pane_title}"
+status off
+has-live=0
+can't find session: corral-t0-nothere
+has-missing=1
+dot=0
+duplicate session: a_b
+colon=1
+a_b: 1 windows (created Sun Dec 20 21:47:47 2026)
+corral-t0-abc123: 1 windows (created Sun Dec 20 21:47:47 2026)
+kill=0
+can't find session: corral-t0-abc123
+has-after-kill=1
+
+   0.43 == tcsh-host
+   2.44 These computer resources, specifically Internet access and E-mail, are
+provided for authorized users only. For legal, security and cost
+reasons, utilization and access of resources are monitored and recorded
+in log files. All information (whether business or personal) that is
+created, received, downloaded, stored, sent or otherwise processed can
+be accessed, reviewed, copied, recorded or deleted by Example Corp, in
+accordance with approved internal procedures, at any time if deemed
+necessary or appropriate, and without advance notice. Any evidence of
+unauthorized access or misuse of Example Corp resources may result in
+disciplinary actions, including termination of employment or assignment,
+and could subject a user to criminal prosecution. Your use of Example Corp's
+computer resources constitutes your consent to Example Corp's Policies and
+Directives, including the provisions stated above.
+
+IF YOU ARE NOT AN AUTHORIZED USER, PLEASE EXIT IMMEDIATELY
+
+You are connected to: tcsh-host.example.com
+new=0
+mouse off
+prefix None
+set-titles on
+set-titles-string "#{pane_title}"
+status off
+has-live=0
+has-missing=1
+dot=1
+colon=1
+corral-t0-abc123: 1 windows (created Sun Dec 20 21:47:49 2026) [80x24]
+kill=0
+has-after-kill=1
+can't find session corral-t0-nothere
+bad session name: a.b
+bad session name: a:b
+no server running on /tmp/tmux-331474/corral
+no server running on /tmp/tmux-331474/corral
+

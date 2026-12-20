@@ -1,0 +1,53 @@
+@startuml remote-lifecycle
+title Remote session on a host with a persistence tool: launch, drop, reattach, restart
+actor Author
+participant "Launch" as Launch
+participant "Remote" as Remote
+participant "Terminal glue\n(local vterm shell)" as Vterm
+participant "Session core" as Core
+participant "Scrape tick" as Scrape
+participant "Persistence" as Persist
+participant "remote host" as Host
+
+== Launch ==
+Author -> Launch : launch command,\ndirectory /ssh:remote-host:/home/me/proj
+Launch -> Remote : target, command
+Remote --> Launch : ssh -t remote-host 'cd … && <tool launch %n %c>'
+Launch -> Vterm : spawn in a local directory, type command
+Launch -> Core : register (:host :directory :persist :persist-name)
+Core -> Persist : change hook: write remembered sessions file
+Vterm -> Host : ssh, tool creates session %n, starts harness
+Persist -> Host : once ssh is seen: async '<tool exists %n>' (confirm)
+note right of Persist : 0: reattachable\n255 or never created: watched no more,\na drop reads idle
+opt directory starts with ~
+  Persist -> Host : async 'cd ~/… && pwd'
+  Persist -> Core : store the absolute directory
+end
+
+== Every tick (no ssh call) ==
+Scrape -> Persist : before-tick hook
+Persist -> Vterm : does the local shell have a child? (/proc)
+Scrape -> Core : classify screen, set state
+
+== Link drops ==
+Vterm -> Vterm : ssh exits, shell prompt back
+Persist -> Core : state disconnected (scrape skips it)
+loop backoff, never blocking
+  Persist -> Host : async ssh -o BatchMode=yes '<tool exists %n>'
+  alt exit 0: session alive
+    Persist -> Vterm : type C-u, then ssh -t remote-host '<tool attach %n>'
+    Persist -> Core : state unknown once the ssh child is seen
+  else exit 255: unreachable
+    Persist -> Persist : schedule next retry
+  else other: harness ended
+    Persist -> Core : state idle, forget the session
+  end
+end
+
+== Emacs closed, then restarted ==
+Author -> Persist : corral-recover-sessions (interactive)
+Persist -> Author : pick among remembered sessions with no buffer
+Persist -> Host : async exists check
+Persist -> Vterm : new buffer, type attach command
+Persist -> Core : register with the remembered identity
+@enduml

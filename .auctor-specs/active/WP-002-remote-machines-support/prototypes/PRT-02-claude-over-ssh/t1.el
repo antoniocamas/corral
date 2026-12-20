@@ -1,8 +1,8 @@
-;; PRT-02 t1: Claude on telperion over ssh in vterm -- startup, trust
+;; PRT-02 t1: Claude on bash-host over ssh in vterm -- startup, trust
 ;; dialog, a short turn, a long streaming turn, a permission dialog
 ;; cancelled with Esc, then /exit and the bare shell left behind.
-(let ((b (prt-spawn "*claude-prt02@telperion*"
-                    "ssh -t telperion 'mkdir -p /tmp/corral-prt02 && cd /tmp/corral-prt02 && claude'")))
+(let ((b (prt-spawn "*claude-prt02@bash-host*"
+                    "ssh -t bash-host 'mkdir -p /tmp/corral-prt02 && cd /tmp/corral-prt02 && claude'")))
   (prt-log "== startup (trust dialog expected: blocked)")
   (prt-watch b 40 (prt-screen-has "\\(Enter to confirm\\|❯\\)"))
   (prt-pump 1.5)
@@ -56,7 +56,7 @@
   (prt-snap b "unreachable"))
 
 (prt-log "== command not found on remote")
-(let ((b (prt-spawn "*claude-prt02-missing@telperion*"
-                    "ssh -t telperion 'cd /tmp && no-such-cmd-prt02'")))
+(let ((b (prt-spawn "*claude-prt02-missing@bash-host*"
+                    "ssh -t bash-host 'cd /tmp && no-such-cmd-prt02'")))
   (prt-pump 8)
   (prt-snap b "cmd-not-found"))

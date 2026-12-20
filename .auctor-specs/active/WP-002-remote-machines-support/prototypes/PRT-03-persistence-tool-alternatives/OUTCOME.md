@@ -5,7 +5,7 @@
 | Outcome | concluded |
 | Kind | abstract |
 | Closed | 2026-12-20 |
-| Source | ALTERNATIVES.md (web research, README-level; nothing run against corral; telperion probe failed, remote state unknown) |
+| Source | ALTERNATIVES.md (web research, README-level; nothing run against corral; bash-host probe failed, remote state unknown) |
 
 ## Question
 Is there a better remote persistence tool than tmux (learning cost, weight, old and modern hosts), and how are keybindings and per-host choice handled?

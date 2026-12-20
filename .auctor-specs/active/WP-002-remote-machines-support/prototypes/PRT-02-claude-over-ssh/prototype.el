@@ -5,7 +5,7 @@
 ;; types a command, and samples corral's unchanged Claude classifier
 ;; and the recorded terminal title, logging every transition.
 
-(add-to-list 'load-path "/home/antonio.camas.maestre/Workspace/emacs-devel/corral")
+(add-to-list 'load-path "/home/me/Workspace/emacs-devel/corral")
 (add-to-list 'load-path (car (file-expand-wildcards "~/.emacs.d/elpa/vterm-*")))
 (require 'cl-lib)
 (require 'vterm)

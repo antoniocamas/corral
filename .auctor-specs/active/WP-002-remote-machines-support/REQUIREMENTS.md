@@ -34,7 +34,7 @@ Then a vterm buffer `*<harness>-proj@remote-host*` opens with a local `default-d
 | harness | command | grounding |
 |---------|---------|-----------|
 | kiro | `kiro-cli chat` | `verified — document`: PRT-01 ran it on remote-host (Kiro 3.10.0) |
-| claude | `claude` | `verified — invocation`: PRT-02 ran it on telperion (Claude Code 2.1.353, bash) |
+| claude | `claude` | `verified — invocation`: PRT-02 ran it on bash-host (Claude Code 2.1.353, bash) |
 | antigravity | `agy` | `assumed`: not measured remotely |
 
 #### UC-002-01-S2 — Suffix defaults without a remote round trip
@@ -99,7 +99,7 @@ Given the variant `kiro-hostb`, whose `/opt/kiro/bin/kiro-cli` does not exist on
 When the author launches `kiro-hostb` at `/ssh:remote-host:/home/me/proj`
 Then the buffer shows the remote shell's "command not found" error, and the panel shows the session as idle
 
-Grounding: the error comes from the remote shell (`author decision`: acceptable as is); `verified — invocation`: PRT-02, `ssh -t telperion 'cd /tmp && no-such-cmd-prt02'` showed `bash: line 1: no-such-cmd-prt02: command not found` and the classifier returned `idle` (log-t1.txt).
+Grounding: the error comes from the remote shell (`author decision`: acceptable as is); `verified — invocation`: PRT-02, `ssh -t bash-host 'cd /tmp && no-such-cmd-prt02'` showed `bash: line 1: no-such-cmd-prt02: command not found` and the classifier returned `idle` (log-t1.txt).
 
 Non-behavioural: a variant carries no host, PATH or environment slot. Whether a harness is on the PATH under `ssh -t host '…'` is the job of the author's shell configuration on that host, not corral's (author decision).
 
@@ -120,7 +120,7 @@ Then the panel row shows `<abbrev>-proj@remote-host` with state <state> on the n
 | kiro | kr | working | `verified — document`: PRT-01, the Kiro classifier unchanged over ssh (study/mechanism.md, Q-04) |
 | kiro | kr | blocked | `verified — document`: same, approval dialog included |
 | kiro | kr | idle | `verified — document`: same; transient-idle edge open in ACT-001 |
-| claude | cl | working, blocked, idle | `verified — invocation`: PRT-02 on telperion (2.1.353); the title (`◐`/`◑` busy, `✳` idle) passes through ssh and drives working; blocked on the permission dialog, idle after Esc |
+| claude | cl | working, blocked, idle | `verified — invocation`: PRT-02 on bash-host (2.1.353); the title (`◐`/`◑` busy, `✳` idle) passes through ssh and drives working; blocked on the permission dialog, idle after Esc |
 | antigravity | ag | working, blocked, idle | `assumed`: not measured remotely |
 
 Constraint on the Then: no remote call per scrape tick. `verified — document`: a separate `ssh host cmd` costs 1-5 s, the classifier 0.85 ms (study/mechanism.md, Q-06).
@@ -177,9 +177,9 @@ Grounding: `verified — source`: `corral-recover-sessions` re-registers from pr
 
 #### UC-002-05-S2 — After an Emacs restart, the author picks
 
-Given Emacs was closed while `*kiro-proj@remote-host*` (`/home/me/proj`) and `*claude-api@telperion*` (`/home/me/api`) were open, and both harnesses are still running on their hosts
+Given Emacs was closed while `*kiro-proj@remote-host*` (`/home/me/proj`) and `*claude-api@bash-host*` (`/home/me/api`) were open, and both harnesses are still running on their hosts
 When the author runs `corral-recover-sessions` in a new Emacs
-Then corral lists exactly those two sessions with host and directory, the author picks `*kiro-proj@remote-host*`, and only that one reopens as `*kiro-proj@remote-host*`, showing the running harness and its real state; `*claude-api@telperion*` stays running on telperion and stays listed for a later recovery
+Then corral lists exactly those two sessions with host and directory, the author picks `*kiro-proj@remote-host*`, and only that one reopens as `*kiro-proj@remote-host*`, showing the running harness and its real state; `*claude-api@bash-host*` stays running on bash-host and stays listed for a later recovery
 
 Grounding: `author decision` (list and pick; only sessions open at close). That a harness survives the client going away under tmux is `verified — document` for Kiro (PRT-01 RESULTS.md, "tmux"); through corral, and for Claude, it is `inferred`. Using `corral-recover-sessions` rather than a new command, and leaving an unpicked session running and listed, are `author decision`s.
 
@@ -289,15 +289,15 @@ A local session never owns a remote file by default; the author assigns it, as t
 
 #### UC-002-07-S1 — Remote file, local session
 
-Given the local session `*claude-web*`, and `/ssh:e2cts:/workspace/ai-hub/DELME.md` assigned to it with one comment `Comment 1` on line 1
+Given the local session `*claude-web*`, and `/ssh:tcsh-host:/workspace/proj/NOTES.md` assigned to it with one comment `Comment 1` on line 1
 When the author runs `corral-comment-send` from that file's buffer
-Then the entry filled into `*claude-web*`'s prompt reads `[1] use ssh -o BatchMode=yes e2cts 'cat /workspace/ai-hub/DELME.md' to read the file /ssh:e2cts:/workspace/ai-hub/DELME.md:1 — Comment 1`, followed by its quote line, and nothing is submitted (see [comment-message.md](requirements/examples/comment-message.md))
+Then the entry filled into `*claude-web*`'s prompt reads `[1] use ssh -o BatchMode=yes tcsh-host 'cat /workspace/proj/NOTES.md' to read the file /ssh:tcsh-host:/workspace/proj/NOTES.md:1 — Comment 1`, followed by its quote line, and nothing is submitted (see [comment-message.md](requirements/examples/comment-message.md))
 
-Grounding: the form is the `author decision`; the assignment and the full-path fallback are `verified — source` (`corral-owner--offer`, `corral-owner.el`; `corral-send--relative-path`, `corral-send.el:161`). That the harness can run the ssh command is `inferred`: it depends on its permission settings and the author's key auth (`BatchMode` worked to telperion, PRT-02).
+Grounding: the form is the `author decision`; the assignment and the full-path fallback are `verified — source` (`corral-owner--offer`, `corral-owner.el`; `corral-send--relative-path`, `corral-send.el:161`). That the harness can run the ssh command is `inferred`: it depends on its permission settings and the author's key auth (`BatchMode` worked to bash-host, PRT-02).
 
 #### UC-002-07-S2 — Several comments, several files
 
-Given the local session `*claude-web*`, a local file `/home/me/web/a.md` and the remote `/ssh:e2cts:/workspace/ai-hub/DELME.md` both assigned to it, with one comment each
+Given the local session `*claude-web*`, a local file `/home/me/web/a.md` and the remote `/ssh:tcsh-host:/workspace/proj/NOTES.md` both assigned to it, with one comment each
 When the author runs `corral-comment-send` from a buffer visiting no file and picks `*claude-web*`
 Then the local file's entry carries its path as today, with no instruction, and only the remote file's entry carries the instruction
 
@@ -367,7 +367,7 @@ Non-behavioural: the existing ERT suite, 214 tests in 10 files under `test/`, pa
 
 | Use cases | Check that fails if the requirement is unmet |
 |---|---|
-| UC-002-01, -02 | ERT: answering the directory prompt with a TRAMP name yields the buffer name `*<harness>[-<variant>]-<suffix>@<host>*` and exactly the typed command in launch-command.md, with no TRAMP connection opened; a throwaway-daemon run launches Kiro on remote-host and Claude on telperion |
+| UC-002-01, -02 | ERT: answering the directory prompt with a TRAMP name yields the buffer name `*<harness>[-<variant>]-<suffix>@<host>*` and exactly the typed command in launch-command.md, with no TRAMP connection opened; a throwaway-daemon run launches Kiro on remote-host and Claude on bash-host |
 | UC-002-03, -04 | ERT: labels `kr-proj@remote-host`, `kr-proj@hostb`, `kr-proj` are distinct; attention order across hosts; rename keeps `@<host>`; a throwaway-daemon run shows the remote state change with no ssh call per tick |
 | UC-002-05 | ERT: reload recovery restores host and directory; after a simulated restart only the sessions open at close are listed, an unpicked one stays listed, an ended one is reported and dropped, `C-x k` removes one from the list; adopt with and without a record; a throwaway-daemon run reattaches a real remote session after the daemon restarts |
 | UC-002-06, -07 | ERT, against comment-message.md: relative path, remote-local absolute path, the ssh instruction only on remote-file/local-session entries, refusal and exclusion from the assign prompt for local-file/remote-session and other-host cases; one remote wait per send, not one per comment |

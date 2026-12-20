@@ -15,7 +15,7 @@
   Approve for me, cloud sessions, memory, local sandbox and specs.
 
 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-Default · auto · ◔ 1%                                                                      ~/Workspace/trading
+Default · auto · ◔ 1%                                                                      ~/Workspace/proj
 
 ›  ask a question or describe a task ↵
 

@@ -212,11 +212,11 @@
 ---
   17.52 == /exit, bare local shell remains
   23.43 SNAP after-exit state=idle title=""
-bash-5.3$ ssh -t telperion 'mkdir -p /tmp/corral-prt02 && cd /tmp/corral-prt02 && claude'
+bash-5.3$ ssh -t bash-host 'mkdir -p /tmp/corral-prt02 && cd /tmp/corral-prt02 && claude'
 
 Resume this session with:
 claude --resume 07b51d9f-f695-474f-a7a0-26869250f8aa
-Connection to 192.168.1.142 closed.
+Connection to 192.0.2.10 closed.
 bash-5.3$ 
 
 
@@ -307,9 +307,9 @@ bash-5.3$
 ---
   32.25 == command not found on remote
   41.07 SNAP cmd-not-found state=idle title=nil
-bash-5.3$ ssh -t telperion 'cd /tmp && no-such-cmd-prt02'
+bash-5.3$ ssh -t bash-host 'cd /tmp && no-such-cmd-prt02'
 bash: line 1: no-such-cmd-prt02: command not found
-Connection to 192.168.1.142 closed.
+Connection to 192.0.2.10 closed.
 bash-5.3$ 
 
 

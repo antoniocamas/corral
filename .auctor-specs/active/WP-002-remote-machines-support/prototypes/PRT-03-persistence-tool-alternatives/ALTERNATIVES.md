@@ -1,6 +1,6 @@
 # PRT-03 — alternatives to tmux for keeping a remote harness alive
 
-Web research (one search per angle, README-level, 2026-12-20) plus `command -v` on the local machine. The remote (telperion) probe failed (`Host key verification failed` from this session), so remote state is `unverified`; PRT-02 recorded tmux absent there. Everything not marked otherwise is `unverified` against corral.
+Web research (one search per angle, README-level, 2026-12-20) plus `command -v` on the local machine. The remote (bash-host) probe failed (`Host key verification failed` from this session), so remote state is `unverified`; PRT-02 recorded tmux absent there. Everything not marked otherwise is `unverified` against corral.
 
 ## What corral needs from the tool
 
@@ -10,8 +10,8 @@ Only: run `harness` under a named session on the remote; `ssh -t host <tool atta
 
 | Tool | Kind | Learning cost for author | Effect on scraping | Install on old host | Install on modern host | Spread / health |
 |---|---|---|---|---|---|---|
-| **tmux** | full multiplexer | Zero if corral hides it (`tmux new -A -s N cmd`, status off); else prefix key (C-b) and copy-mode surprises. Scrollback and mouse owned by tmux, not vterm | Redraws via its own terminal model; status bar and title passthrough need options (`set-titles`, `allow-passthrough`). Classifier verified via status line for Kiro (PRT-01) | Needs libevent + ncurses; build from source or `--enable-static` gists exist; not on telperion | In every distro repo | Ubiquitous; actively maintained |
-| **GNU screen** | full multiplexer | Same as tmux, older idioms (C-a). `screen -dRR name cmd` | Same class of risk as tmux; older terminal model, weaker truecolor/OSC handling (`unverified`) | Present on many old boxes; **installed locally** (`/usr/bin/screen`); telperion unknown | Repos, often preinstalled | Very spread, slow maintenance (`unverified`) |
+| **tmux** | full multiplexer | Zero if corral hides it (`tmux new -A -s N cmd`, status off); else prefix key (C-b) and copy-mode surprises. Scrollback and mouse owned by tmux, not vterm | Redraws via its own terminal model; status bar and title passthrough need options (`set-titles`, `allow-passthrough`). Classifier verified via status line for Kiro (PRT-01) | Needs libevent + ncurses; build from source or `--enable-static` gists exist; not on bash-host | In every distro repo | Ubiquitous; actively maintained |
+| **GNU screen** | full multiplexer | Same as tmux, older idioms (C-a). `screen -dRR name cmd` | Same class of risk as tmux; older terminal model, weaker truecolor/OSC handling (`unverified`) | Present on many old boxes; **installed locally** (`/usr/bin/screen`); bash-host unknown | Repos, often preinstalled | Very spread, slow maintenance (`unverified`) |
 | **dtach** | pure detach, no UI | Minimal: `dtach -A sock cmd`, detach key C-\ ; nothing else to learn | Raw byte pass-through, no status bar, no redraw of its own. Reattach redraw only by sending SIGWINCH/C-l, so the screen after reattach may be blank until the harness repaints (`unverified`) | Tiny C, no deps beyond libc; builds in seconds | Debian 0.9-8 (2025); in most repos | Old, stable, low churn |
 | **abduco** | pure detach, no UI | Same as dtach (`abduco -A name cmd`) | Same pass-through | Tiny C, trivial build | Debian 0.6-1 re-entered 2026; not in every distro | Suckless-style, sparse releases |
 | **shpool** | persistence service (Rust) | `shpool attach name`; ssh-config `RemoteCommand` flow documented. One client per session | Keeps an in-memory VT render to repaint on reattach, so screen restores correctly; native scrollback preserved | Rust binary; glibc floor and daemon/systemd needs `unverified` | cargo / some packagers | Young, active |

@@ -1,0 +1,39 @@
+@startuml components
+title WP-002 components (new: Remote, Persistence)
+skinparam componentStyle rectangle
+
+package "local Emacs" {
+  [Launch\ncorral-harness.el] as Launch
+  [Remote\ncorral-remote.el] as Remote #LightYellow
+  [Persistence\ncorral-persist.el] as Persist #LightYellow
+  [Session core\ncorral-core.el] as Core
+  [Scrape\ncorral-scrape.el] as Scrape
+  [Terminal glue\ncorral-vterm.el] as Vterm
+  [Panel\ncorral-panel.el] as Panel
+  [Ownership\ncorral-owner.el] as Owner
+  [Send\ncorral-send.el] as Send
+  database "remembered remote sessions\n(local file)" as Record
+}
+
+node "remote host" {
+  [persistence tool\n(tmux by default)] as Tool
+  [harness\n(kiro-cli, claude, agy)] as Harness
+}
+
+Launch --> Remote : parse TRAMP answer,\nbuild ssh command
+Launch --> Vterm : spawn local shell,\ntype command
+Launch --> Core : register (host, user,\ndirectory, persist)
+Persist --> Remote : attach / exists / kill\ncommands
+Persist --> Vterm : type attach command
+Persist --> Core : set disconnected / unknown,\nre-register on recovery
+Persist --> Record : read, write
+Scrape --> Persist : before-tick hook\n(link watch)
+Scrape --> Core : set state
+Panel --> Core : observes change hook
+Owner --> Core : session directory, host
+Send --> Owner
+Send --> Remote : ssh read instruction,\nremote quoting
+Vterm ..> Tool : ssh -t (in the vterm)
+Persist ..> Tool : ssh -o BatchMode=yes\n(async, background)
+Tool --> Harness
+@enduml

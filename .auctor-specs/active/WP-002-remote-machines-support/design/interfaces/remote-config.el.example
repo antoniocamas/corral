@@ -1,0 +1,73 @@
+;;; Interface shapes for remote sessions -- design artifact, not shipped code.
+
+;;;; Options (corral-remote.el)
+
+(defcustom corral-persist-tools
+  '(("tmux"
+     :launch "tmux -L corral -f /dev/null new-session -A -s %n %c \\; set-option prefix None \\; set-option status off \\; set-option mouse off \\; set-option set-titles on \\; set-option set-titles-string '#{pane_title}' \\; set-option -s focus-events on"
+     :attach "tmux -L corral attach-session -t %n"
+     :exists "tmux -L corral has-session -t %n"
+     :kill   "tmux -L corral kill-session -t %n")
+    ("none"))                           ; plain ssh, nothing survives a drop; no dtach (PRT-04)
+  "Alist of (NAME . PLIST) describing how a remote harness is kept alive.
+%n is the session's persistent name, %c the harness command as one
+shell word.  An entry with no :launch keeps nothing alive."
+  :type '(alist :key-type string :value-type plist)
+  :group 'corral)
+
+(defcustom corral-default-persist "tmux"
+  "Name in `corral-persist-tools' used for a host with no :persist."
+  :type 'string :group 'corral)
+
+(defcustom corral-remote-hosts nil
+  "Alist of (HOST . PLIST) of per-host settings.
+HOST is the host as written in the TRAMP name: an exact match wins,
+else the first HOST that, read as a regexp, matches the whole host.
+PLIST key :persist is a name in `corral-persist-tools' or an inline
+PLIST of the same shape.  Connection details stay in ~/.ssh/config."
+  :type '(alist :key-type string :value-type plist)
+  :group 'corral)
+
+;;;; Options (corral-persist.el)
+
+(defcustom corral-remote-sessions-file
+  (locate-user-emacs-file "corral-remote-sessions.eld")
+  "File remembering the remote sessions open, for `corral-recover-sessions'."
+  :type 'file :group 'corral)
+
+(defcustom corral-reattach-intervals '(2 5 10 30 60)
+  "Seconds between reattach attempts after a link drops; the last repeats."
+  :type '(repeat number) :group 'corral)
+
+(defface corral-state-disconnected '((t :inherit warning))
+  "Face for a remote session whose link dropped and is being reattached.")
+
+;;;; Generic hook (corral-scrape.el)
+
+(defvar corral-scrape-before-tick-hook nil
+  "Hook run at the start of every `corral-scrape--tick'.")
+
+;;;; Session record (corral--sessions value), new keys
+
+;; :host         "remote-host"                  ; nil for a local session
+;; :user         "me" or nil
+;; :directory    "/ssh:remote-host:/home/me/proj/"  ; stored, remote only
+;; :persist      "tmux" or nil
+;; :persist-name "corral-proj-3f9a1c"
+;; :link         nil | up | down | attaching | ended   ; runtime only, never stashed
+
+;;;; Process properties added by corral--register (survive a reload)
+
+;; corral-host corral-user corral-directory corral-persist corral-persist-name
+
+;;;; Remembered sessions file (one Lisp form, written whole)
+
+((:persist-name "corral-proj-3f9a1c" :host "remote-host" :user nil
+  :directory "/ssh:remote-host:/home/me/proj/"
+  :harness kiro :variant nil :suffix "proj" :persist "tmux"))
+
+;;;; Author's config, example
+
+(setq corral-remote-hosts
+      '(("remote-host" :persist "tmux")
+        ("bash-host"   :persist "none")))

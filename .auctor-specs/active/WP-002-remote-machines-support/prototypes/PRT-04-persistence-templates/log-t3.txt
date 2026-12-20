@@ -1,0 +1,323 @@
+   2.71   typed: ssh -t tcsh-host 'cd '\''/tmp/corral prt04'\'' && tmux -L corral -f /dev/null new-session -A -s corral-t3-00000b '\''kiro-cli chat'\'' \; set-option prefix None \; set-option status off \; set-option mouse off \; set-option set-titles on \; set-option set-titles-string '\''#{pane_title}'\'' \; set-option -s focus-events on'
+   2.92   idle title=nil
+   4.62   idle title="tcsh-host"
+   9.08 SNAP startup state=idle title="tcsh-host"
+         ⠙⠛⠛⠛⠋⠁⠙⠛⠛⠉         
+                            
+
+ ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Trust this workspace?
+ ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ /tmp/corral prt04
+ 
+ This folder can contain hooks, agents, MCP servers and workflows that run commands on your machine. Only trust folders you know.
+ 
+ Trusting lets Kiro use this workspace's configuration. Kiro will be able to read, edit, and execute files here.
+ 
+ ❯ Trust, continue  
+   Don't trust, exit
+ ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ esc to exit · ↑↓ to navigate · ↵ to select
+ 
+ Revoke later by removing workspaceTrusted from /home/me/.kiro/workspace-roots/23cc1e3594e439bb/permissions.yaml
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---
+  11.01 RESULT start command and path: kiro-cli chat | /tmp/corral prt04
+  11.31   idle title="kiro: /tmp/corral prt04"
+  13.52 children of the vterm shell: (595104)
+  13.53 == turn
+  14.36   working title="◐ kiro: New Session"
+  14.63   working title="◑ kiro: New Session"
+  14.83   working title="◒ kiro: New Session"
+  15.05   working title="◓ kiro: New Session"
+  15.25   working title="◑ kiro: New Session"
+  15.46   working title="◒ kiro: New Session"
+  15.67   working title="◓ kiro: New Session"
+  15.88   working title="◑ kiro: New Session"
+  16.09   working title="◒ kiro: New Session"
+  16.30   working title="◓ kiro: New Session"
+  16.51   working title="◑ kiro: New Session"
+  16.72   working title="◐ kiro: New Session"
+  16.92   working title="◓ kiro: New Session"
+  17.13   working title="◑ kiro: New Session"
+  17.34   working title="◐ kiro: New Session"
+  17.55   working title="◓ kiro: New Session"
+  17.76   working title="◒ kiro: New Session"
+  17.97   working title="◐ kiro: New Session"
+  18.22   working title="◓ kiro: New Session"
+  18.43   working title="◒ kiro: New Session"
+  18.64   working title="◐ kiro: New Session"
+  18.84   working title="◑ kiro: New Session"
+  19.05   working title="◒ kiro: New Session"
+  19.26   working title="◐ kiro: New Session"
+  19.47   working title="◑ kiro: New Session"
+  19.68   working title="◒ kiro: New Session"
+  19.89   working title="◓ kiro: New Session"
+  20.10   working title="◑ kiro: New Session"
+  20.31   working title="◒ kiro: New Session"
+  20.51   working title="◓ kiro: New Session"
+  20.72   working title="◑ kiro: New Session"
+  20.93   idle title="kiro: Write Lighthouse Keeper Story"
+  20.93 RESULT turn: (working idle)
+  20.93 SNAP turn-done state=idle title="kiro: Write Lighthouse Keeper Story"
+  arrangement.
+  
+  On the night of the great storm, the sea hurled itself against the tower. Spray reached the lantern room. Halfway through the night the clockwork jammed.
+  Marta, hands raw, turned the lens by hand, step by step, round and round, until her arms shook.
+  
+  Near three o'clock she saw a small light out in the black, flickering and low. A fishing boat, lost among the rocks. She kept turning. The beam swept across
+  the water again and again, and the little light slowly bent away from the reef and toward the channel.
+  
+  At dawn the storm broke. A boat limped into the harbor beyond the point.
+  
+  Weeks later, Joss's crate held something extra: a tin of tea and a note in clumsy handwriting. My brother was aboard. Thank you.
+  
+  Marta read it three times. Then she climbed the steps, set the tin beside the lamp, and waited for dusk.
+ 
+  turn 0.11 credits · session 0.11 credits · 6s
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Default · auto · ◔ 2%                                                                                                                         /tmp/corral prt04
+
+›  ask a question or describe a task ↵
+
+
+---
+  21.00 == approval dialog, then Esc
+  21.88   working title="◐ kiro: Write Lighthouse Keeper Story"
+  22.09   working title="◑ kiro: Write Lighthouse Keeper Story"
+  22.29   working title="◒ kiro: Write Lighthouse Keeper Story"
+  22.50   working title="◐ kiro: Write Lighthouse Keeper Story"
+  22.71   working title="◑ kiro: Write Lighthouse Keeper Story"
+  22.92   working title="◒ kiro: Write Lighthouse Keeper Story"
+  23.13   idle title="kiro: Write Lighthouse Keeper Story"
+  24.18   blocked title="kiro: Write Lighthouse Keeper Story"
+  24.18 RESULT to blocked: (working idle blocked)
+  24.18 SNAP blocked state=blocked title="kiro: Write Lighthouse Keeper Story"
+↓ Shell touch /tmp/corral-prt04-marker
+    └ description=Create marker file in /tmp
+    └ waiting for your approval
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Create marker file in /tmp requires approval
+ shell → touch /tmp/corral-prt04-marker
+ 
+ ❯ Allow once                                         
+   Deny once                                          
+   Create allow rule to approve future similar actions
+   Create deny rule to block future similar actions   
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ esc to close · ↑↓ to navigate · ↵ to select · Tab to edit
+
+
+---
+  24.39   blocked title="kiro: Write Lighthouse Keeper Story"
+  24.81   idle title="kiro: Write Lighthouse Keeper Story"
+  24.81 RESULT after esc: (blocked idle)
+  24.81 == drop mid-turn
+  29.47 SNAP before-drop state=working title="◑ kiro: Write Lighthouse Keeper Story"
+  › Run the shell command: touch /tmp/corral-prt04-marker
+ 
+• Cancelled touch /tmp/corral-prt04-marker
+ 
+  turn 0.05 credits · session 0.17 credits · 3s
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  › Write a 400-word story about a desert caravan. Do not use any tools.
+ 
+◦ Working                                                                                                                                                  1.1s
+
+• The caravan left Qasr el-Moya at midnight, when the sand still held the day's heat but the stars had begun to cool the air. Twelve camels, six merchants, and
+  one girl.
+  
+  Ilan was fourteen, the cook's apprentice, and she had never crossed the Red Sea of dunes. Her master, old Barut, walked at the rear, hum
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Default · auto · ◔ 2%                                                                                                                         /tmp/corral prt04
+
+›  Kiro is working · 3s · Type to steer · Ctrl+S to queue
+
+
+---
+  29.48   children before drop: (595104)
+  30.99   children after drop: nil
+  30.99 SNAP after-drop state=idle title="◑ kiro: Write Lighthouse Keeper Story"
+◦ Working                                                                                                                                                  1.2s
+
+• The caravan left Qasr el-Moya at midnight, when the sand still held the day's heat but the stars had begun to cool the air. Twelve camels, six merchants, and
+  one girl.
+  
+  Ilan was fourteen, the cook's apprentice, and she had never crossed the Red Sea of dunes. Her master, old Barut, walked at the rear, humming a song with no
+  end.
+  
+  "
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Default · auto · ◔ 2%                                                                                                                         /tmp/corral prt04
+
+› Killed                     ssh -t tcsh-host 'cd '\''/tmp/corral prt04'\'' && tmux -L corral -f /dev/null new-session -A -s corral-t3-00000b '\''kiro-cli chat'\''
+ \; set-option prefix None \; set-option status off \; set-option mouse off \; set-option set-titles on \; set-option set-titles-string '\''#{pane_title}'\'' \
+; set-option -s focus-events on'
+bash-5.3$ 
+
+---
+  32.77   bg tcsh-host "tmux -L corral has-session -t corral-t3-00000b" -> exit 0 These computer resources, specifically Internet access and E-mail, are
+provided for authorized users only. For legal, security and cost
+reasons, utilization and access of resources are monitored and recorded
+in log files. All information (whether business or personal) that is
+created, received, downloaded, stored, sent or otherwise processed can
+be accessed, reviewed, copied, recorded or deleted by Example Corp, in
+accordance with approved internal procedures, at any time if deemed
+necessary or appropriate, and without advance notice. Any evidence of
+unauthorized access or misuse of Example Corp resources may result in
+disciplinary actions, including termination of employment or assignment,
+and could subject a user to criminal prosecution. Your use of Example Corp's
+computer resources constitutes your consent to Example Corp's Policies and
+Directives, including the provisions stated above.
+
+IF YOU ARE NOT AN AUTHORIZED USER, PLEASE EXIT IMMEDIATELY
+
+You are connected to: tcsh-host.example.com
+  57.78 == C-u + attach
+  58.79 LINE before C-u: "bash-5.3$ garbage typed at the shell"
+  59.30 LINE after C-u: "bash-5.3$"
+  59.30   typed: ssh -t tcsh-host 'tmux -L corral attach-session -t corral-t3-00000b'
+  63.30 SNAP after-attach state=idle title="kiro: Write Lighthouse Keeper Story"
+  "She's wrong," said Hassan.
+
+  "Maybe," said Barut. "But she has crossed this desert nineteen times."
+
+  They followed. For a day and a night, Widow walked with her head low, and Ilan walked beside her, watching her feet. The merchants grumbled. Water ran thin.
+
+  At dawn on the seventh day, Ilan smelled something strange and wonderful: damp stone, and green. Over the next dune lay the oasis of Tamar, palms shivering 
+  around a pool as dark as a coin.
+
+  The merchants wept and drank. Hassan bowed to the camel.
+
+  Barut handed Ilan a date. "Now," he said, "you know whom to trust."
+
+  She smiled, and stroked Widow's scarred neck.
+
+  turn 0.22 credits · session 0.39 credits · 10s
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Default · auto · ◔ 2%                                                                                                                         /tmp/corral prt04
+
+›  ask a question or describe a task ↵
+
+
+---
+  63.51   idle title="kiro: Write Lighthouse Keeper Story"
+ 153.40 RESULT after attach: (idle)
+ 153.40 SNAP after-attach-settled state=idle title="kiro: Write Lighthouse Keeper Story"
+  "She's wrong," said Hassan.
+
+  "Maybe," said Barut. "But she has crossed this desert nineteen times."
+
+  They followed. For a day and a night, Widow walked with her head low, and Ilan walked beside her, watching her feet. The merchants grumbled. Water ran thin.
+
+  At dawn on the seventh day, Ilan smelled something strange and wonderful: damp stone, and green. Over the next dune lay the oasis of Tamar, palms shivering 
+  around a pool as dark as a coin.
+
+  The merchants wept and drank. Hassan bowed to the camel.
+
+  Barut handed Ilan a date. "Now," he said, "you know whom to trust."
+
+  She smiled, and stroked Widow's scarred neck.
+
+  turn 0.22 credits · session 0.39 credits · 10s
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Default · auto · ◔ 2%                                                                                                                         /tmp/corral prt04
+
+›  ask a question or describe a task ↵
+
+
+---
+ 153.40 == kill
+ 155.43   bg tcsh-host "tmux -L corral kill-session -t corral-t3-00000b" -> exit 0 These computer resources, specifically Internet access and E-mail, are
+provided for authorized users only. For legal, security and cost
+reasons, utilization and access of resources are monitored and recorded
+in log files. All information (whether business or personal) that is
+created, received, downloaded, stored, sent or otherwise processed can
+be accessed, reviewed, copied, recorded or deleted by Example Corp, in
+accordance with approved internal procedures, at any time if deemed
+necessary or appropriate, and without advance notice. Any evidence of
+unauthorized access or misuse of Example Corp resources may result in
+disciplinary actions, including termination of employment or assignment,
+and could subject a user to criminal prosecution. Your use of Example Corp's
+computer resources constitutes your consent to Example Corp's Policies and
+Directives, including the provisions stated above.
+
+IF YOU ARE NOT AN AUTHORIZED USER, PLEASE EXIT IMMEDIATELY
+
+You are connected to: tcsh-host.example.com
+ 160.58   bg tcsh-host "tmux -L corral has-session -t corral-t3-00000b" -> exit 1 These computer resources, specifically Internet access and E-mail, are
+provided for authorized users only. For legal, security and cost
+reasons, utilization and access of resources are monitored and recorded
+in log files. All information (whether business or personal) that is
+created, received, downloaded, stored, sent or otherwise processed can
+be accessed, reviewed, copied, recorded or deleted by Example Corp, in
+accordance with approved internal procedures, at any time if deemed
+necessary or appropriate, and without advance notice. Any evidence of
+unauthorized access or misuse of Example Corp resources may result in
+disciplinary actions, including termination of employment or assignment,
+and could subject a user to criminal prosecution. Your use of Example Corp's
+computer resources constitutes your consent to Example Corp's Policies and
+Directives, including the provisions stated above.
+
+IF YOU ARE NOT AN AUTHORIZED USER, PLEASE EXIT IMMEDIATELY
+
+You are connected to: tcsh-host.example.com
+no server running on /tmp/tmux-331474/corral
+ 160.59 children after kill: nil
+ 160.59 SNAP after-kill state=idle title="kiro: Write Lighthouse Keeper Story"
+accordance with approved internal procedures, at any time if deemed
+necessary or appropriate, and without advance notice. Any evidence of
+unauthorized access or misuse of Example Corp resources may result in
+disciplinary actions, including termination of employment or assignment,
+and could subject a user to criminal prosecution. Your use of Example Corp's
+computer resources constitutes your consent to Example Corp's Policies and
+Directives, including the provisions stated above.
+
+IF YOU ARE NOT AN AUTHORIZED USER, PLEASE EXIT IMMEDIATELY
+
+You are connected to: tcsh-host.example.com
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[exited]
+Connection to tcsh-host.example.com closed.
+bash-5.3$ 
+
+---

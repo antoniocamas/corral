@@ -8,7 +8,7 @@ cursor-offset-in-screen: 1257
       ▄▀▀▄        Antigravity CLI 1.5.5
      ▀▀▀▀▀▀       antoniocamas@gmail.com (Google AI Pro)
     ▀▀▀▀▀▀▀▀      Gemini 3.8 Flash (High)
-   ▄▀▀    ▀▀▄     ~/Workspace/trading
+   ▄▀▀    ▀▀▄     ~/Workspace/proj
   ▄▀▀      ▀▀▄
 
 ────────────────────────────────────────────────────────────
@@ -42,7 +42,7 @@ cursor-offset-in-screen: 1257
       ▄▀▀▄        Antigravity CLI 1.5.5
      ▀▀▀▀▀▀       antoniocamas@gmail.com (Google AI Pro)
     ▀▀▀▀▀▀▀▀      Gemini 3.8 Flash (High)
-   ▄▀▀    ▀▀▄     ~/Workspace/trading
+   ▄▀▀    ▀▀▄     ~/Workspace/proj
   ▄▀▀      ▀▀▄
 
 ────────────────────────────────────────────────────────────

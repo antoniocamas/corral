@@ -24,7 +24,7 @@
 ▸ Credits: turn 0.12 • session 0.12 | Time: 13s
 
 ───────────────────────────────────────────────────────────────────────────────────────────────────────────
-Default · auto · ◔ 2%                                                                   ~/Workspace/trading
+Default · auto · ◔ 2%                                                                   ~/Workspace/proj
 
 › Review these comments:
   
