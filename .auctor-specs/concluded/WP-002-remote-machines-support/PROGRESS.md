@@ -15,7 +15,7 @@
 
 | # | Iteration | Status |
 |---|-----------|--------|
-| 1 | Remote sessions: launch, persistence, ownership and send | ongoing |
+| 1 | Remote sessions: launch, persistence, ownership and send | done |
 
 ## Tasks
 
