@@ -1,0 +1,354 @@
+   0.81 == startup (trust dialog expected: blocked)
+   1.02   idle title=nil
+   2.06   idle title="✳ Claude Code"
+   3.62 SNAP startup state=idle title="✳ Claude Code"
+ ▐▛███▛█   Claude Code v2.1.353
+▝▜██████▀  Sonnet 5.5 · Claude Pro
+ ▝▝   ▝▝   /tmp/corral-prt02
+
+  Updated: 50 features, 263 fixes, 99 other changes
+  /changelog for details
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                                                           ◐ medium · /effort
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Try "fix lint errors"
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Sonnet 5.5  ctx: --%
+  ⏸ manual mode on
+
+---
+   3.63 == short turn
+   4.48   working title="◐ Claude Code"
+   5.12   working title="◐ Pong reply"
+   5.33   working title="◑ Pong reply"
+   5.96   idle title="✳ Pong reply"
+   5.96 SNAP short-done state=idle title="✳ Pong reply"
+ ▐▛███▛█   Claude Code v2.1.353
+▝▜██████▀  Sonnet 5.5 · Claude Pro
+ ▝▝   ▝▝   /tmp/corral-prt02
+
+  Updated: 50 features, 263 fixes, 99 other changes
+  /changelog for details
+
+
+❯ Reply with the single word pong.                                                                                                                             
+
+● pong
+
+✻ Brewed for 1s · done 18:23
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                                                           ◐ medium · /effort
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Sonnet 5.5  ctx: --%  5h: 3% (resets 19:50 CET)  7d: 1% (resets Thu 08:00 CET)
+  ⏸ manual mode on
+
+---
+   5.96 == long streaming turn
+  10.57 SNAP long-mid state=working title="◐ Pong reply"
+✻ Brewed for 1s · done 18:23
+
+❯ Write a 250-word story about a lighthouse keeper. Do not use any tools.                                                                                      
+
+● Elias had tended the Gannet Rock light for forty-one winters, and in all that time the sea had never once thanked him.
+
+  Each dusk he climbed the 117 steps, counting them aloud like a prayer, and woke the great lens from its sleep. Each dawn he climbed again to put it out.
+  Between those hours he polished brass, trimmed wicks, and logged the weather in a leather book whose entries had grown nearly identical: Wind NW. Fog. Light 
+  burning.
+
+  Ships passed. None ever waved. He had stopped expecting it around year ten.
+
+  On a night in late November, a storm came screaming out of the north. Waves climbed the rock and slapped the lantern glass. Elias stood watch, hands clasped
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                                                           ◐ medium · /effort
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Sonnet 5.5  ctx: 8.0%  5h: 3% (resets 19:50 CET)  7d: 1% (resets Thu 08:00 CET)
+  ⏸ manual mode on · esc to interrupt
+
+---
+  10.78   working title="◑ Pong reply"
+  11.62   working title="◐ Pong reply"
+  12.87   working title="◑ Pong reply"
+  13.29   idle title="✳ Pong reply"
+  13.29 SNAP long-done state=idle title="✳ Pong reply"
+  behind him, when he noticed something odd: a small, uneven flicker far out in the dark, answering his beam.
+
+  He grabbed his lamp and flashed back. Three long, three short. The distant light stuttered, then repeated it.
+
+  All night he held the vigil, sweeping the beam in wide, steady arcs, guiding whatever small vessel struggled toward the channel. At dawn, a battered fishing
+  boat limped into the cove, its hull scraped but whole. A young woman stood at the bow, soaked and shaking, lifting one arm high.
+
+  She was waving.
+
+  Elias, who had not smiled properly in years, found his face doing something unfamiliar. He raised his hand and waved back.
+
+  That evening, he opened the leather book and wrote: Wind NW. Fog. Light burning.
+
+  Then, beneath it, in a hand slightly less steady: Someone saw it.
+
+✻ Sautéed for 6s · done 18:23
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Sonnet 5.5  ctx: 8.0%  5h: 3% (resets 19:50 CET)  7d: 1% (resets Thu 08:00 CET)
+  ⏸ manual mode on
+
+---
+  13.29 == permission dialog (blocked expected), then Esc
+  14.04   working title="✳ Pong reply"
+  14.25   working title="◑ Pong reply"
+  15.09   blocked title="✳ Pong reply"
+  15.09 SNAP blocked state=blocked title="✳ Pong reply"
+  Creating marker file
+  ⎿  $ touch /tmp/corral-prt02/marker 
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Bash command
+ Create marker file
+
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+ touch /tmp/corral-prt02/marker
+╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+
+ Do you want to proceed?
+ ❯ 1. Yes
+   2. Yes, and always allow access to /tmp/corral-prt02 from this project
+   3. Yes, and switch to auto mode · auto mode handles these prompts for you
+   4. No
+
+ tab to amend · ctrl+x r to report unwanted prompt · esc to cancel
+
+---
+  15.30   blocked title="✳ Pong reply"
+  15.51   idle title="✳ Pong reply"
+  17.51 SNAP after-esc state=idle title="✳ Pong reply"
+  She was waving.
+
+  Elias, who had not smiled properly in years, found his face doing something unfamiliar. He raised his hand and waved back.
+
+  That evening, he opened the leather book and wrote: Wind NW. Fog. Light burning.
+
+  Then, beneath it, in a hand slightly less steady: Someone saw it.
+
+✻ Sautéed for 6s · done 18:23
+
+❯ Use the Bash tool to run exactly: touch /tmp/corral-prt02/marker                                                                                             
+
+  Did not run 1 call
+  ⎿  $ touch /tmp/corral-prt02/marker
+  ⎿  Interrupted · What should Claude do instead?
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Sonnet 5.5  ctx: 8.0%  5h: 4% (resets 19:50 CET)  7d: 1% (resets Thu 08:00 CET)
+  ⏸ manual mode on
+
+---
+  17.52 == /exit, bare local shell remains
+  23.43 SNAP after-exit state=idle title=""
+bash-5.3$ ssh -t telperion 'mkdir -p /tmp/corral-prt02 && cd /tmp/corral-prt02 && claude'
+
+Resume this session with:
+claude --resume 07b51d9f-f695-474f-a7a0-26869250f8aa
+Connection to 192.168.1.142 closed.
+bash-5.3$ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---
+  23.43 process live: (run open listen connect stop)
+  23.43 == unreachable host
+  32.25 SNAP unreachable state=idle title=nil
+bash-5.3$ ssh -o ConnectTimeout=5 -t no-such-host-prt02.invalid 'cd /tmp && claude'
+ssh: Could not resolve hostname no-such-host-prt02.invalid: Name or service not known
+bash-5.3$ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---
+  32.25 == command not found on remote
+  41.07 SNAP cmd-not-found state=idle title=nil
+bash-5.3$ ssh -t telperion 'cd /tmp && no-such-cmd-prt02'
+bash: line 1: no-such-cmd-prt02: command not found
+Connection to 192.168.1.142 closed.
+bash-5.3$ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+---

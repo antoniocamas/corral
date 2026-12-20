@@ -1,0 +1,36 @@
+@startuml use-cases
+left to right direction
+actor "Author" as author
+actor "Network" as net
+actor "Remote host\n(harness, ssh)" as host
+
+rectangle "corral (local Emacs)" {
+  usecase "UC-002-01\nLaunch on a remote host" as UC01
+  usecase "UC-002-02\nHost-specific variant" as UC02
+  usecase "UC-002-03\nRemote state in the panel" as UC03
+  usecase "UC-002-04\nSwitch and rename" as UC04
+  usecase "UC-002-05\nRecover after reload\nor Emacs restart" as UC05
+  usecase "UC-002-06\nComment and send\n(same machine)" as UC06
+  usecase "UC-002-07\nRemote file to local session;\nrefuse unreadable" as UC07
+  usecase "UC-002-08\nRemote file tuning\n(document)" as UC08
+  usecase "UC-002-09\nDisconnected, reattach\nin background" as UC09
+  usecase "UC-002-10\nLocal unchanged" as UC10
+}
+
+author --> UC01
+author --> UC03
+author --> UC04
+author --> UC05
+author --> UC06
+author --> UC07
+author --> UC08
+author --> UC10
+net --> UC09
+UC01 --> host
+UC09 --> host
+UC05 --> host
+
+UC02 .> UC01 : <<extend>>
+UC07 .> UC06 : <<extend>>
+UC09 .> UC03 : <<extend>>
+@enduml

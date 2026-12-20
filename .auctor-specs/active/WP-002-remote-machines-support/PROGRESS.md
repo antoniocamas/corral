@@ -7,7 +7,7 @@
 | Proposal | settled | 2026-12-16 |
 | Vision | settled | 2026-12-16 |
 | Study | settled | 2026-12-20 |
-| Requirements | ongoing | — |
+| Requirements | settled | 2026-12-20 |
 | Design | pending | — |
 | Anatomy | pending | — |
 
@@ -25,3 +25,4 @@
 
 | Id | Raised | What is owed | Owed by | Evidence |
 |----|--------|--------------|---------|----------|
+
