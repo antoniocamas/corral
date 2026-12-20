@@ -11,7 +11,7 @@
 | Q-07 | What happens per mechanism on disconnect or a flaky link: does the session survive, does corral show the right state, can it re-attach? | Runtime | 1 | closed | 1 | expected | mechanism.md |
 | Q-08 | Variant inventory: which harnesses and launch variants exist, and what per-host differences (binary path, wrapper, version, login shell) must the harness/variant split absorb? | Variants | 1 | closed | 1 | expected | variants-and-launch.md |
 | Q-09 | How does the user pick a remote host and project, and how do panel and buffer names show the host? | Variants | 1 | closed | 1 | expected | variants-and-launch.md |
-| Q-10 | Does herdr or another tool (ssh-oriented vterm, TRAMP, agent packages) already handle remote sessions, and what should corral reuse or avoid? | Reference completeness | 1 | carried forward | — | — | q10-research-brief.md |
+| Q-10 | Does herdr or another tool (ssh-oriented vterm, TRAMP, agent packages) already handle remote sessions, and what should corral reuse or avoid? | Reference completeness | 1 | closed | 1 | expected | q10-research-brief.md |
 | Q-11 | Doc map: which documents, docstrings, help output and examples does this work package make untrue? | Governing docs | 1 | closed | 1 | expected | doc-map.md |
 | Q-12 | Do any new keys or commands clash with bindings in corral-launch-map, corral-comments-map, vterm or the global map? | Binding collisions | 1 | closed | 1 | surprising | bindings.md |
 | Q-13 | What would this Study fail to reveal, and which answers are inferred rather than measured? | Blind spot | 1 | closed | 1 | expected | blind-spots.md |

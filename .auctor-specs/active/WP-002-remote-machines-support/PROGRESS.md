@@ -6,8 +6,8 @@
 |-------|--------|-----------|
 | Proposal | settled | 2026-12-16 |
 | Vision | settled | 2026-12-16 |
-| Study | pending | — |
-| Requirements | pending | — |
+| Study | settled | 2026-12-20 |
+| Requirements | ongoing | — |
 | Design | pending | — |
 | Anatomy | pending | — |
 

@@ -1,4 +1,4 @@
-# Variants and launch (Q-08, Q-09, Q-10)
+# Variants and launch (Q-08, Q-09)
 
 ## Q-08: variant inventory
 Harnesses (detection only, all scrape): `claude` (command `claude`), `kiro` (command `kiro-cli chat`), `antigravity` (command `agy`). A variant is a plain command string in `corral--variants`, keyed by harness and variant name; `corral-harness-add-variant` registers it and creates `corral-launch-<harness>[-<variant>]`. No named variants ship in the repo; the author's own variants live in a config outside the repo (unknown). There is no env slot on a variant, by rule (`harness-design.md`).
@@ -23,4 +23,4 @@ To add a host, these need the same host-aware shape: `corral--session-buffer-nam
 How the user picks a host and a project is a requirement, decided in the requirements phase. Inputs for it: `read-directory-name` already takes a TRAMP path, and nothing in the repo lists hosts (`~/.ssh/config` or TRAMP completion are the candidate sources, `inference`).
 
 ## Q-10: prior art
-The repo says nothing about remote handling, by herdr or anyone: `docs/inspiration.md` covers only herdr's detection engine, manifests and principles. `ssh|tramp|remote|host` hits in the repo are git remotes and one prompt fixture. WP-001 marked TRAMP sessions out of scope. No web research was done, so whether other tools (ssh-oriented vterm packages, TRAMP-based agent packages) already solve this is unknown. Carried forward.
+See q10-research-brief.md.
