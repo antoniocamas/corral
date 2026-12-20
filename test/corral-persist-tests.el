@@ -568,5 +568,66 @@ PICK is a function of the candidate labels returning the choice.
         (should (cl-some (lambda (m) (string-search "corral-reattach-intervals" m))
                          messages))))))
 
+;;; Resolving a `~' directory
+
+(defmacro corral-persist-test--with-home (&rest body)
+  "Run BODY in `corral-persist-test--with-env' with the `~' resolver hooked.
+`home' (ID DIR) registers a persisting session on remote-host at DIR."
+  (declare (indent 0))
+  `(corral-persist-test--with-env
+     (let ((corral-session-change-hook
+            (list #'corral-persist--sync #'corral-persist--resolve-home)))
+       (cl-flet ((home (id dir)
+                   (let* ((b (generate-new-buffer (format " *cpt-%s*" id)))
+                          (p (start-process (format "cpt-%s" id) b "sleep" "60")))
+                     (set-process-query-on-exit-flag p nil)
+                     (push b bufs)
+                     (corral--register
+                      id b 'cpt nil "proj"
+                      (list :host "remote-host" :directory dir :persist "tmux"
+                            :persist-name (concat "corral-proj-" id)))
+                     b)))
+         ,@body))))
+
+(ert-deftest corral-persist-test-home-resolved-once ()
+  (corral-persist-test--with-home
+    (let ((b (home "p" "/ssh:remote-host:~/proj/")))
+      (should (= (length runs) 1))
+      (should (equal (butlast (car runs)) '("remote-host" "cd ~/proj && pwd")))
+      (funcall (nth 2 (car runs)) 0 "/home/me/proj")
+      (should (equal (corral-session-get "p" :directory)
+                     "/ssh:remote-host:/home/me/proj/"))
+      (should (equal (process-get (get-buffer-process b) 'corral-directory)
+                     "/ssh:remote-host:/home/me/proj/"))
+      (should (equal (plist-get (car (file-entries)) :directory)
+                     "/ssh:remote-host:/home/me/proj/"))
+      (corral--set-state "p" 'idle)
+      (should (= (length runs) 1)))))
+
+(ert-deftest corral-persist-test-home-kept-on-failure ()
+  (dolist (answer '((1 . "") (255 . "") (0 . "proj") (0 . "~/proj")
+                    (0 . "/a\n/b")))
+    (corral-persist-test--with-home
+      (let ((b (home "p" "/ssh:remote-host:~/proj/")))
+        (funcall (nth 2 (car runs)) (car answer) (cdr answer))
+        (should (equal (corral-session-get "p" :directory)
+                       "/ssh:remote-host:~/proj/"))
+        (should (equal (process-get (get-buffer-process b) 'corral-directory)
+                       "/ssh:remote-host:~/proj/"))
+        (should (equal (plist-get (car (file-entries)) :directory)
+                       "/ssh:remote-host:~/proj/"))
+        (corral--set-state "p" 'idle)
+        (should (= (length runs) 1))))))
+
+(ert-deftest corral-persist-test-absolute-directory-not-resolved ()
+  (corral-persist-test--with-home
+    (home "p" "/ssh:remote-host:/home/me/proj/")
+    (corral--set-state "p" 'idle)
+    (should-not runs)))
+
+(ert-deftest corral-persist-test-resolve-home-is-hooked ()
+  (should (memq #'corral-persist--resolve-home
+                (default-value 'corral-session-change-hook))))
+
 (provide 'corral-persist-tests)
 ;;; corral-persist-tests.el ends here

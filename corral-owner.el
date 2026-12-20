@@ -18,11 +18,18 @@
 ;;; Commentary:
 
 ;; Decides which live session a file belongs to.  By default a file
-;; belongs to the deepest session whose real directory contains it;
-;; sessions tied in one folder own nothing under it.  The reviewer can
-;; assign a file or a whole folder to a session; the most specific
-;; assignment wins and beats the default.  Assignments live in memory
-;; and end when their session closes.
+;; belongs to the deepest session on the same machine (same user and
+;; host, any TRAMP method) whose real directory contains it; sessions
+;; tied in one folder own nothing under it.  The reviewer can assign a
+;; file or a whole folder to a session; the most specific assignment
+;; wins and beats the default.  Assignments live in memory and end
+;; when their session closes.
+;;
+;; A session is offered for a file only when its machine can read it:
+;; a session on the file's machine, or a local session for a remote
+;; file.  A local file never goes to a remote session, nor a file to a
+;; session on another host.  Remote names are compared as written,
+;; so ownership opens no connection.
 ;;
 ;; Ownership is computed from the sessions live at the moment of the
 ;; call and is never stored, except for the assignments themselves.
@@ -41,19 +48,27 @@ A PATH ending in a slash is a folder, any other is one file.")
 
 ;;;; Default ownership
 
+(defun corral-owner--local-name (name)
+  "Return the local part of NAME, NAME itself when it is local."
+  (or (file-remote-p name 'localname) name))
+
 (defun corral-owner-default (file &optional sessions)
   "Return the default owner of FILE among SESSIONS.
 SESSIONS is an alist of (PANE-ID . SESSION), by default the live ones.
-The result is (owned . PANE-ID) for the one deepest session whose real
-directory contains FILE, (tied . PANE-IDS) when several share that
-deepest directory, or (none).  A tie never falls to a shallower
-session.  Nothing is stored."
+The result is (owned . PANE-ID) for the one deepest session on FILE's
+machine (see `corral--same-machine-p') whose real directory contains
+FILE, (tied . PANE-IDS) when several share that deepest directory, or
+\(none).  A tie never falls to a shallower session.  Nothing is
+stored."
   (let* ((true (corral--real-name file))
+         (local (corral-owner--local-name true))
          (hits (cl-loop for (id . session) in (or sessions
                                                   (corral-live-sessions))
                         for dir = (corral-session-directory-of session)
-                        when (and dir (string-prefix-p dir true))
-                        collect (cons id dir)))
+                        when (and dir (corral--same-machine-p dir true)
+                                  (string-prefix-p
+                                   (corral-owner--local-name dir) local))
+                        collect (cons id (corral-owner--local-name dir))))
          (deepest (cl-loop for h in hits maximize (length (cdr h))))
          (best (cl-remove-if-not (lambda (h) (= (length (cdr h)) deepest))
                                  hits)))
@@ -111,10 +126,40 @@ That is FILE itself, then each ancestor directory up to the root."
   (let ((buf (corral-session-get pane-id :buffer)))
     (if (buffer-live-p buf) (buffer-name buf) pane-id)))
 
-(defun corral-owner--read-session (&optional prompt)
-  "Ask for a live session with PROMPT and return its pane-id, or nil."
+(defun corral-owner--can-read-p (path pane-id)
+  "Return non-nil when session PANE-ID's machine can read PATH.
+A session reads files on its own machine; a local session also reads
+a remote PATH, which it is told how to fetch over ssh."
+  (let ((dir (corral-session-directory pane-id)))
+    (and dir
+         (or (corral--same-machine-p dir path)
+             (and (file-remote-p path) (not (file-remote-p dir)))))))
+
+(defun corral-owner--unreadable (path)
+  "Signal a `user-error' saying why no live session can read PATH."
+  (let ((live (corral-live-sessions)))
+    (cond
+     ((not (file-remote-p path))
+      (user-error "A remote session cannot read a local file"))
+     ((and (= (length live) 1)
+           (let ((host (plist-get (cdar live) :host)))
+             (and host (not (string= host (file-remote-p path 'host))))))
+      (user-error "A session on %s cannot read a file on %s"
+                  (plist-get (cdar live) :host) (file-remote-p path 'host)))
+     (t (user-error "No live session can read %s" path)))))
+
+(defun corral-owner--read-session (&optional prompt path)
+  "Ask for a live session with PROMPT and return its pane-id, or nil.
+With PATH, offer only the sessions that can read it (see
+`corral-owner--can-read-p'), and signal a `user-error' with the reason
+when none can."
   (let ((candidates (corral-attention-candidates)))
     (unless candidates (user-error "No live corral session"))
+    (when path
+      (setq candidates (cl-remove-if-not
+                        (lambda (c) (corral-owner--can-read-p path (cdr c)))
+                        candidates))
+      (unless candidates (corral-owner--unreadable path)))
     (let* ((completion-extra-properties
             (list :annotation-function
                   (lambda (name)
@@ -144,7 +189,8 @@ Return nil, storing nothing, when either question is cancelled."
   (let* ((level (corral-owner--read-level file))
          (id (and level (corral-owner--read-session
                          (format "Assign %s to session: "
-                                 (abbreviate-file-name level))))))
+                                 (abbreviate-file-name level))
+                         level))))
     (when id
       (corral-owner--assign level id)
       id)))
@@ -161,9 +207,13 @@ the offer is cancelled."
 ;;;###autoload
 (defun corral-comment-assign-owner ()
   "Assign this file, or a folder above it, to a live session.
-Pick a level, then a session.  Needs a buffer visiting a file.  Sends
-nothing.  The most specific assignment wins and it ends when the
-session closes."
+Pick a level, then a session.  Only sessions that can read the file
+are offered: those on its machine (same user and host), and local
+sessions for a remote file, which are told how to read it over ssh.
+A local file cannot go to a remote session, nor a file to a session
+on another host; with no such session this refuses and says why.
+Needs a buffer visiting a file.  Sends nothing.  The most specific
+assignment wins and it ends when the session closes."
   (interactive)
   (unless buffer-file-name
     (user-error "Assigning needs a buffer visiting a file"))
@@ -192,7 +242,7 @@ session closes."
 
 (defun corral-owner--change (path)
   "Ask for a session and assign PATH to it, then refresh the list."
-  (when-let* ((id (corral-owner--read-session "Change to session: ")))
+  (when-let* ((id (corral-owner--read-session "Change to session: " path)))
     (corral-owner--assign path id))
   (corral-comment-list-assignments))
 

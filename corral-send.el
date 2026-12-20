@@ -25,6 +25,12 @@
 ;; `corral-comment-send' builds the message from one session's pending
 ;; comments, hands it to `corral-send--deliver' and, only once it has
 ;; landed, removes those comments.
+;;
+;; Each entry names its file relative to the session's directory, or
+;; as the session's machine sees it: a remote session gets the path on
+;; its host, never a TRAMP name.  A remote file sent to a local session
+;; carries the ssh command that reads it.  Building a message opens no
+;; connection.
 
 ;;; Code:
 
@@ -36,6 +42,7 @@
 (require 'corral-scrape)
 (require 'corral-comments)
 (require 'corral-owner)
+(require 'corral-remote)
 
 (defvar corral-send--landing-timeout 20
   "Seconds `corral-send--await-landing' waits for the message to show.")
@@ -160,13 +167,39 @@ escape sequence into a prompt."
   (replace-regexp-in-string
    "[\u0000-\u0008\u000b-\u001f\u007f-\u009f]" "\ufffd" text))
 
-(defun corral-send--relative-path (file directory)
-  "Return FILE relative to DIRECTORY, or its full path when outside it.
-DIRECTORY is a session's real directory with a trailing slash, or nil."
-  (let ((true (corral--real-name file)))
-    (if (and directory (string-prefix-p directory true))
-        (substring true (length directory))
-      (expand-file-name file))))
+(defun corral-send--read-instruction (file)
+  "Return the instruction telling a local session to read remote FILE.
+FILE is a real TRAMP name; the instruction runs cat on its host over
+ssh with BatchMode, quoted for the remote shell."
+  (format "use ssh -o BatchMode=yes %s %s to read the file %s"
+          (corral-remote-quote
+           (corral-remote-ssh-target
+            (list :host (file-remote-p file 'host)
+                  :user (file-remote-p file 'user))))
+          (corral-remote-quote
+           (concat "cat " (corral-remote-quote
+                           (file-remote-p file 'localname))))
+          file))
+
+(defun corral-send--entry-path (file directory)
+  "Return the path of FILE in a message for a session in DIRECTORY.
+DIRECTORY is the session's real directory with a trailing slash, or
+nil.  Inside DIRECTORY it is the path relative to it; outside, the
+path as the session's machine sees it.  A remote FILE sent to a local
+session gives the ssh command reading it instead.  No connection is
+opened."
+  (let* ((true (corral--real-name file))
+         (local (or (file-remote-p true 'localname) true))
+         (dir-local (and directory
+                         (or (file-remote-p directory 'localname) directory))))
+    (cond
+     ((and (file-remote-p true) (not (and directory (file-remote-p directory))))
+      (corral-send--read-instruction true))
+     ((and directory (corral--same-machine-p true directory)
+           (string-prefix-p dir-local local))
+      (substring local (length dir-local)))
+     ((file-remote-p true) local)
+     (t (expand-file-name file)))))
 
 (defun corral-send--lines (comment)
   "Return the line of COMMENT as a string, `A-B' for several lines."
@@ -192,7 +225,7 @@ DIRECTORY is a session's real directory with a trailing slash, or nil."
     (corral-send--clean
      (format "[%d] %s:%s — %s\n    > %s"
              (corral-comments--number comment)
-             (corral-send--relative-path
+             (corral-send--entry-path
               (corral-comments--file comment) directory)
              (corral-send--lines comment)
              text
@@ -251,6 +284,11 @@ From a file buffer the session is the file's owner, asked for when the
 file has none; from another buffer you pick among the sessions that
 have pending comments.  Only comments on files that session owns and
 that are not stale are sent, as one message, and only to that session.
+A session owns only files its machine can read (see
+`corral-comment-assign-owner'); with none that can, this refuses and
+keeps the comments.  Each file is named relative to the session's
+directory, else by its path on the session's machine; a remote file
+sent to a local session comes with the ssh command reading it.
 Needs a live session whose prompt is empty and not blocked; refuses
 and keeps every comment otherwise.  The comments are removed once the
 message shows in the prompt.  Nothing is ever submitted."

@@ -479,5 +479,123 @@ It returns `filled' unless `refuse' is non-nil, when it signals."
     (should-not fills)
     (should-not landings)))
 
+;;; Remote entries
+
+(defmacro corral-send-test--with-files (&rest body)
+  "Run BODY with no comments, no sessions and no assignments.
+`on-file' (FILE LINE TEXT) comments line LINE of a buffer whose file
+name is FILE, never visiting it, and returns the comment."
+  (declare (indent 0))
+  `(let ((corral-comments--list nil)
+         (corral--sessions (make-hash-table :test 'equal))
+         (corral-owner--assignments nil)
+         (bufs nil))
+     (unwind-protect
+         (cl-flet ((on-file (file line text)
+                     (let ((b (generate-new-buffer "remote-file")))
+                       (push b bufs)
+                       (with-current-buffer b
+                         (dotimes (i line) (insert (format "line %d\n" (1+ i))))
+                         (set-buffer-modified-p nil)
+                         (setq buffer-file-name file)
+                         (goto-char (point-min))
+                         (forward-line (1- line))
+                         (corral-comments--make (point) (line-end-position)
+                                                text)))))
+           ,@body)
+       (dolist (b bufs)
+         (with-current-buffer b
+           (set-buffer-modified-p nil)
+           (setq buffer-file-name nil))
+         (kill-buffer b)))))
+
+(defun corral-send-test--first-line (comment directory)
+  "Return the first line of COMMENT's entry for a session in DIRECTORY."
+  (car (split-string (corral-send--entry comment directory) "\n")))
+
+(ert-deftest corral-send-test-entry-paths-by-machine ()
+  "Each file and session location gives its exact entry line."
+  (dolist (row
+           '(("/home/me/web/a.md" 4 "Fix the title" "/home/me/web/"
+              "[1] a.md:4 — Fix the title")
+             ("/ssh:remote-host:/home/me/proj/docs/a.md" 12 "Clarify"
+              "/ssh:remote-host:/home/me/proj/"
+              "[1] docs/a.md:12 — Clarify")
+             ("/ssh:remote-host:/home/me/other/b.md" 3 "Typo"
+              "/ssh:remote-host:/home/me/proj/"
+              "[1] /home/me/other/b.md:3 — Typo")
+             ("/ssh:tcsh-host:/workspace/proj/NOTES.md" 1 "Comment 1"
+              "/home/me/web/"
+              "[1] use ssh -o BatchMode=yes tcsh-host 'cat /workspace/proj/NOTES.md' to read the file /ssh:tcsh-host:/workspace/proj/NOTES.md:1 — Comment 1")
+             ("/ssh:tcsh-host:/workspace/my dir/x.md" 1 "Note" "/home/me/web/"
+              "[1] use ssh -o BatchMode=yes tcsh-host 'cat '\\''/workspace/my dir/x.md'\\''' to read the file /ssh:tcsh-host:/workspace/my dir/x.md:1 — Note")))
+    (pcase-let ((`(,file ,line ,text ,dir ,expected) row))
+      (corral-send-test--with-files
+        (should (equal (corral-send-test--first-line
+                        (on-file file line text) dir)
+                       expected))))))
+
+(ert-deftest corral-send-test-entry-other-method-is-relative ()
+  (corral-send-test--with-files
+    (should (equal (corral-send-test--first-line
+                    (on-file "/sshx:remote-host:/home/me/proj/docs/a.md" 2 "n")
+                    "/ssh:remote-host:/home/me/proj/")
+                   "[1] docs/a.md:2 — n"))))
+
+(ert-deftest corral-send-test-entry-ssh-target-keeps-user ()
+  (corral-send-test--with-files
+    (should (string-prefix-p
+             "[1] use ssh -o BatchMode=yes me@tcsh-host 'cat /w/a.md' to read"
+             (corral-send-test--first-line
+              (on-file "/ssh:me@tcsh-host:/w/a.md" 1 "n") "/home/me/web/")))))
+
+(ert-deftest corral-send-test-message-starts-no-process ()
+  (corral-send-test--with-files
+    (let ((comments (list (on-file "/ssh:remote-host:/home/me/proj/a.md" 1 "a")
+                          (on-file "/ssh:tcsh-host:/workspace/my dir/x.md" 1 "b")))
+          (before (process-list))
+          (native-comp-enable-subr-trampolines nil))
+      (cl-letf (((symbol-function 'call-process)
+                 (lambda (&rest _) (error "Started a process")))
+                ((symbol-function 'process-file)
+                 (lambda (&rest _) (error "Started a process"))))
+        (should (corral-send--message comments
+                                      "/ssh:remote-host:/home/me/proj/"))
+        (should (corral-send--message comments "/home/me/web/")))
+      (should (equal (process-list) before)))))
+
+(ert-deftest corral-send-test-mixed-message-only-remote-has-instruction ()
+  "A local and a remote file sent to one local session."
+  (corral-send-test--with-files
+    (let ((buf (generate-new-buffer "*claude-web*")))
+      (push buf bufs)
+      (puthash "web" (list :buffer buf :state 'idle :harness 'claude
+                           :directory "/home/me/web/")
+               corral--sessions)
+      (let ((local (on-file "/home/me/web/a.md" 1 "Local"))
+            (remote (on-file "/ssh:tcsh-host:/workspace/proj/NOTES.md" 1
+                             "Comment 1"))
+            (delivered nil))
+        (corral-owner--assign (corral--real-name "/home/me/web/a.md") "web")
+        (corral-owner--assign "/ssh:tcsh-host:/workspace/proj/NOTES.md" "web")
+        (cl-letf (((symbol-function 'completing-read)
+                   (lambda (&rest _) "*claude-web*"))
+                  ((symbol-function 'corral-send--deliver)
+                   (lambda (id message) (push (cons id message) delivered)
+                     'filled)))
+          (with-temp-buffer (corral-comment-send)))
+        (should (equal (car (car delivered)) "web"))
+        (should (equal
+                 (cdr (car delivered))
+                 (concat "Review these comments:\n\n"
+                         "[1] a.md:1 — Local\n"
+                         "    > line 1\n"
+                         "[2] use ssh -o BatchMode=yes tcsh-host "
+                         "'cat /workspace/proj/NOTES.md' to read the file "
+                         "/ssh:tcsh-host:/workspace/proj/NOTES.md:1 — Comment 1\n"
+                         "    > line 1")))
+        (should-not (corral-comments-all))
+        (ignore local remote)))))
+
 (provide 'corral-send-tests)
 ;;; corral-send-tests.el ends here

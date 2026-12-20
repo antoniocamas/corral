@@ -431,6 +431,18 @@ which only its host can expand."
         ((string-prefix-p "~" (file-remote-p file 'localname)) file)
         (t (expand-file-name file))))
 
+(defun corral--same-machine-p (a b)
+  "Return non-nil when file names A and B are on the same machine.
+That is both local, or both remote with equal user and host; the
+TRAMP method is ignored, so `/ssh:' and `/sshx:' names of one host
+match.  Two aliases of one host are two machines.  No connection is
+opened."
+  (let ((ra (file-remote-p a)) (rb (file-remote-p b)))
+    (or (and (not ra) (not rb))
+        (and ra rb
+             (equal (file-remote-p a 'user) (file-remote-p b 'user))
+             (string= (file-remote-p a 'host) (file-remote-p b 'host))))))
+
 (defun corral-session-directory-of (session)
   "Return the directory of SESSION, a session plist, with a trailing slash.
 It is the stored `:directory' of SESSION when set, else the

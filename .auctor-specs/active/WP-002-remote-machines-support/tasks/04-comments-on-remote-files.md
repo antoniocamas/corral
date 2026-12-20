@@ -64,12 +64,12 @@ All unit (ERT).
   triggers none.
 
 ## Definition of Done
-- [ ] Graduation: UC-002-06, UC-002-07, UC-002-10-S2: `test` — the tests above.
-- [ ] Documentation: `README.md` §Review comments covers every point of design §4 "F8".
-- [ ] Documentation: `docs/architecture.md` — `corral-owner.el` and `corral-send.el` entries: the
+- [x] Graduation: UC-002-06, UC-002-07, UC-002-10-S2: `test` — the tests above.
+- [x] Documentation: `README.md` §Review comments covers every point of design §4 "F8".
+- [x] Documentation: `docs/architecture.md` — `corral-owner.el` and `corral-send.el` entries: the
       same-machine rule (`corral--same-machine-p` in core) and remote paths.
-- [ ] Documentation: docstrings and Commentary of `corral-comment-send`,
+- [x] Documentation: docstrings and Commentary of `corral-comment-send`,
       `corral-comment-assign-owner`, `corral-owner.el` and `corral-send.el` (REQUIREMENTS §6).
-- [ ] Tests: `skill: corral-test`.
-- [ ] Regression: full ERT suite via `skill: corral-test`; no existing test edited.
-- [ ] Code checks: `skill: corral-compile` clean, `skill: corral-lint` clean.
+- [x] Tests: `skill: corral-test`.
+- [x] Regression: full ERT suite via `skill: corral-test`; no existing test edited.
+- [x] Code checks: `skill: corral-compile` clean, `skill: corral-lint` clean.

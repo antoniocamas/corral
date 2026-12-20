@@ -34,6 +34,11 @@
 ;; host runs in the background with BatchMode, so nothing waits on the
 ;; network and no password prompt can appear.
 ;;
+;; A remote session launched at a `~' directory has it resolved once,
+;; in the background, to the absolute path its host reports, so it can
+;; own files there.  When that fails the directory stays at `~' and the
+;; session owns files only by assignment.
+;;
 ;; Core and harness never require this file: it observes
 ;; `corral-session-change-hook', `corral-scrape-before-tick-hook' and
 ;; `corral-recover-interactive-hook', and sets
@@ -298,6 +303,46 @@ kills no buffer one by one, keeps every remembered session."
                      (unless (eql code 0)
                        (message "corral: could not end %s on %s (exit %s); \
 it may still be running there" name host code)))))))))
+
+;;;; Resolving a `~' directory
+
+(defun corral-persist--home-p (session)
+  "Return non-nil when SESSION's stored directory starts with `~'."
+  (let ((dir (plist-get session :directory)))
+    (and dir (string-prefix-p "~" (or (file-remote-p dir 'localname) "")))))
+
+(defun corral-persist--resolved (pane-id dir code out)
+  "Store OUT as the directory of PANE-ID when CODE is 0 and OUT absolute.
+DIR is the `~' directory the command ran in; a session whose directory
+changed since is left alone."
+  (let ((session (gethash pane-id corral--sessions)))
+    (when (and session (eql code 0)
+               (equal (plist-get session :directory) dir)
+               (string-match-p "\\`/[^\n]*\\'" out))
+      (let ((resolved (concat (file-remote-p dir) (file-name-as-directory out)))
+            (proc (get-buffer-process (plist-get session :buffer))))
+        (corral-persist--put pane-id :directory resolved)
+        (when proc (process-put proc 'corral-directory resolved))
+        (corral-persist--sync)))))
+
+(defun corral-persist--resolve-home (&rest _)
+  "Resolve once, in the background, each remote session directory at `~'.
+Only its host can expand `~', and ownership needs the real directory.
+On failure the directory stays as is.  Run from
+`corral-session-change-hook'."
+  (pcase-dolist (`(,pane-id . ,session) (corral-live-sessions))
+    (when (and (plist-get session :host)
+               (not (plist-get session :resolving))
+               (corral-persist--home-p session))
+      (let ((dir (plist-get session :directory)))
+        (corral-persist--put pane-id :resolving t)
+        (funcall corral-persist-run-function
+                 (corral-remote-ssh-target session)
+                 (format "cd %s && pwd"
+                         (corral-remote--cd-word
+                          (directory-file-name (file-remote-p dir 'localname))))
+                 (lambda (code out)
+                   (corral-persist--resolved pane-id dir code out)))))))
 
 ;;;; Recovery after a restart and adoption
 
@@ -581,6 +626,7 @@ Called by `unload-feature', which runs `corral-reload-from-source'."
   (maphash (lambda (_id timer) (cancel-timer timer)) corral-persist--timers)
   (clrhash corral-persist--timers)
   (remove-hook 'corral-session-change-hook #'corral-persist--sync)
+  (remove-hook 'corral-session-change-hook #'corral-persist--resolve-home)
   (remove-hook 'corral-scrape-before-tick-hook #'corral-persist--watch)
   (remove-hook 'corral-recover-interactive-hook #'corral-persist-offer)
   (when (eq corral-adopt-remote-function #'corral-persist--adopt-entry)
@@ -591,6 +637,7 @@ Called by `unload-feature', which runs `corral-reload-from-source'."
   nil)
 
 (add-hook 'corral-session-change-hook #'corral-persist--sync)
+(add-hook 'corral-session-change-hook #'corral-persist--resolve-home)
 (add-hook 'corral-scrape-before-tick-hook #'corral-persist--watch)
 (add-hook 'corral-recover-interactive-hook #'corral-persist-offer)
 (setq corral-adopt-remote-function #'corral-persist--adopt-entry)

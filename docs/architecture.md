@@ -171,7 +171,11 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   backoff (`corral-reattach-intervals`) and a reattach typed into the
   same buffer. Every host call goes through `corral-persist-run-function`
   (async ssh with BatchMode), so nothing blocks Emacs and tests replace
-  it. Core and harness never require this file.
+  it. Core and harness never require this file. Also on
+  `corral-session-change-hook`, `corral-persist--resolve-home` runs one
+  background `cd <dir> && pwd` for a remote session registered at a `~`
+  directory and stores the absolute answer as its `:directory`; on
+  failure the `~` stays.
 - `corral-comments.el` — review comments over any file-visiting buffer:
   the comment store (in memory, overlays, global numbering), note and
   fringe rendering, add/edit/delete/next/previous/list commands,
@@ -179,14 +183,23 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   `corral-comments-mode` and the prefix map `corral-comments-map`. It
   knows nothing about sessions.
 - `corral-owner.el` — which session owns a file: `corral-owner-default`
-  (deepest live session whose real directory contains it; sessions tied
-  in one folder own nothing; directories and names come from core's
-  `corral-session-directory-of` and `corral--real-name`), assignments
+  (deepest live session on the file's machine whose real directory
+  contains it, compared on local names; sessions tied in one folder own
+  nothing; directories, names and the machine rule come from core's
+  `corral-session-directory-of`, `corral--real-name` and
+  `corral--same-machine-p`: same user and host, any TRAMP method),
+  assignments
   of a file or folder to a session (`corral-owner-of-file`,
   `corral-owner-ensure`, `corral-comment-assign-owner`,
   `corral-comment-list-assignments`),
-  pruned on `corral-session-change-hook` when a session closes. Binds
+  pruned on `corral-session-change-hook` when a session closes. The
+  assign prompt (`corral-owner--read-session` with a path) offers only
+  sessions that can read the path (`corral-owner--can-read-p`: its own
+  machine, or a local session for a remote file) and refuses with the
+  reason when none can. Binds
   `o` and `O` in `corral-comments-map`. Assignments are in memory only.
+  A remote session launched at `~` cannot own a file by default until
+  `corral-persist.el` resolves that directory.
 - `corral-send.el` — the only code that types into a session's prompt.
   `corral-send--deliver` refuses when the session is gone, disconnected,
   blocked (read
@@ -200,10 +213,16 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   command: it picks the session (the file's owner, asked for when there
   is none, or from a non-file buffer one of the sessions with pending
   comments), builds one message from that session's pending comments
-  only (`corral-send--message`: path relative to the session directory,
+  only (`corral-send--message`: path from `corral-send--entry-path`,
   line or range, text, the first 20 characters of the passage), hands it
   to `corral-send--deliver` once, and removes those comments only when
   it returned. Control characters in the text are replaced, never sent.
+  `corral-send--entry-path` gives the path relative to the session
+  directory, else the path on the session's machine (the local name,
+  never a TRAMP name, for a remote session); for a remote file sent to
+  a local session it gives an `ssh -o BatchMode=yes … 'cat …'`
+  instruction, quoted with `corral-remote-quote`. No entry opens a
+  connection.
 - `test/` — ERT tests, kept out of MELPA's default glob on purpose.
 - `examples/setup-corral.el.example` — the short recommended setup the
   user copies and edits (install, launch variants, keys, comments mode),

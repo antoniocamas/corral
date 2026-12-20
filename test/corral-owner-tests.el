@@ -29,6 +29,7 @@
 (require 'cl-lib)
 (require 'corral-comments)
 (require 'corral-owner)
+(require 'corral-send)
 (require 'corral-harness)
 
 (defvar corral-owner-test--root nil "Real path of the temp tree, with slash.")
@@ -470,5 +471,152 @@ Each is a list of answers used in turn by the level and session prompts."
       (should-not (corral-owner--preferred)))
     (with-temp-buffer
       (should-not (corral-owner--preferred)))))
+
+;;; Machines
+
+(defmacro corral-owner-test--with-machines (&rest body)
+  "Run BODY with an empty registry and no assignments.
+`on' (ID DIR &optional HOST USER) starts a fake session with stored
+directory DIR, remote when HOST is given; it opens no connection."
+  (declare (indent 0))
+  `(let ((corral--sessions (make-hash-table :test 'equal))
+         (corral-owner--assignments nil)
+         (bufs nil))
+     (unwind-protect
+         (cl-flet ((on (id dir &optional host user)
+                     (let ((b (generate-new-buffer id)))
+                       (push b bufs)
+                       (puthash id (append (list :buffer b :state 'idle
+                                                 :harness 'claude
+                                                 :updated-at (current-time)
+                                                 :directory dir)
+                                           (and host (list :host host))
+                                           (and user (list :user user)))
+                                corral--sessions)
+                       id)))
+           ,@body)
+       (mapc #'kill-buffer (cl-remove-if-not #'buffer-live-p bufs)))))
+
+(defun corral-owner-test--offered (path)
+  "Return the session names the assign prompt offers for PATH, sorted."
+  (let (offered)
+    (cl-letf (((symbol-function 'completing-read)
+               (lambda (_prompt coll &rest _) (setq offered coll) nil)))
+      (corral-owner--read-session "Session: " path))
+    (sort (copy-sequence offered) #'string<)))
+
+(defmacro corral-owner-test--with-three (&rest body)
+  "Run BODY with sessions R on remote-host, B on hostb and L local."
+  (declare (indent 0))
+  `(corral-owner-test--with-machines
+     (on "R" "/ssh:remote-host:/home/me/proj/" "remote-host")
+     (on "B" "/ssh:hostb:/home/me/" "hostb")
+     (on "L" "/home/me/web/")
+     ,@body))
+
+(ert-deftest corral-owner-test-same-machine-ignores-method ()
+  (should (corral--same-machine-p "/ssh:h:/a/" "/sshx:h:/b/c.md"))
+  (should (corral--same-machine-p "/home/me/a" "/tmp/b"))
+  (should (corral--same-machine-p "/ssh:me@h:/a/" "/sshx:me@h:/b"))
+  (should-not (corral--same-machine-p "/ssh:h:/a/" "/ssh:me@h:/a/b"))
+  (should-not (corral--same-machine-p "/ssh:h:/a/" "/ssh:g:/a/b"))
+  (should-not (corral--same-machine-p "/ssh:h:/a/" "/a/b")))
+
+(ert-deftest corral-owner-test-remote-file-own-host ()
+  (corral-owner-test--with-three
+    (should (equal (corral-owner-default
+                    "/ssh:remote-host:/home/me/proj/docs/a.md")
+                   '(owned . "R")))
+    (should (equal (corral-owner-test--offered
+                    "/ssh:remote-host:/home/me/proj/docs/a.md")
+                   '("L" "R")))))
+
+(ert-deftest corral-owner-test-remote-file-other-method ()
+  (corral-owner-test--with-three
+    (should (equal (corral-owner-default
+                    "/sshx:remote-host:/home/me/proj/docs/a.md")
+                   '(owned . "R")))
+    (should (equal (corral-owner-test--offered
+                    "/sshx:remote-host:/home/me/proj/docs/a.md")
+                   '("L" "R")))))
+
+(ert-deftest corral-owner-test-remote-file-other-user ()
+  (corral-owner-test--with-three
+    (should (equal (corral-owner-default
+                    "/ssh:me@remote-host:/home/me/proj/a.md")
+                   '(none)))
+    (should (equal (corral-owner-test--offered
+                    "/ssh:me@remote-host:/home/me/proj/a.md")
+                   '("L")))))
+
+(ert-deftest corral-owner-test-local-file-local-session ()
+  (corral-owner-test--with-three
+    (should (equal (corral-owner-default "/home/me/web/a.md") '(owned . "L")))
+    (should (equal (corral-owner-test--offered "/home/me/web/a.md") '("L")))))
+
+(ert-deftest corral-owner-test-remote-file-second-host ()
+  (corral-owner-test--with-three
+    (should (equal (corral-owner-default "/ssh:hostb:/home/me/c.md")
+                   '(owned . "B")))
+    (should (equal (corral-owner-test--offered "/ssh:hostb:/home/me/c.md")
+                   '("B" "L")))))
+
+(ert-deftest corral-owner-test-refuses-local-file-to-remote-session ()
+  (corral-owner-test--with-machines
+    (on "R" "/ssh:remote-host:/home/me/proj/" "remote-host")
+    (should (equal (corral-owner-default "/home/me/web/a.md") '(none)))
+    (let ((err (should-error (corral-owner-test--offered "/home/me/web/a.md")
+                             :type 'user-error)))
+      (should (equal (cadr err) "A remote session cannot read a local file")))))
+
+(ert-deftest corral-owner-test-refuses-file-on-another-host ()
+  (corral-owner-test--with-machines
+    (on "R" "/ssh:remote-host:/home/me/proj/" "remote-host")
+    (should (equal (corral-owner-default "/ssh:hostb:/home/me/c.md") '(none)))
+    (let ((err (should-error
+                (corral-owner-test--offered "/ssh:hostb:/home/me/c.md")
+                :type 'user-error)))
+      (should (equal (cadr err)
+                     "A session on remote-host cannot read a file on hostb")))))
+
+(ert-deftest corral-owner-test-change-offers-only-readers ()
+  (corral-owner-test--with-three
+    (let (offered)
+      (cl-letf (((symbol-function 'completing-read)
+                 (lambda (_prompt coll &rest _) (setq offered coll) "L"))
+                ((symbol-function 'corral-comment-list-assignments) #'ignore))
+        (corral-owner--change "/home/me/web/"))
+      (should (equal offered '("L")))
+      (should (equal corral-owner--assignments '(("/home/me/web/" . "L")))))))
+
+(ert-deftest corral-owner-test-send-refused-keeps-comments ()
+  "With no session able to read the file, sending refuses and keeps it."
+  (dolist (case '(("/home/me/web/a.md"
+                   "A remote session cannot read a local file")
+                  ("/ssh:hostb:/home/me/c.md"
+                   "A session on remote-host cannot read a file on hostb")))
+    (corral-owner-test--with-machines
+      (on "R" "/ssh:remote-host:/home/me/proj/" "remote-host")
+      (let ((corral-comments--list nil)
+            (buf (generate-new-buffer "unreadable")))
+        (unwind-protect
+            (with-current-buffer buf
+              (insert "text\n")
+              (set-buffer-modified-p nil)
+              (setq buffer-file-name (car case))
+              (let ((c (corral-comments--make 1 5 "n")))
+                (cl-letf (((symbol-function 'corral-owner--read-level)
+                           (lambda (file) file))
+                          ((symbol-function 'corral-send--deliver)
+                           (lambda (&rest _) (error "Must not deliver"))))
+                  (let ((err (should-error (corral-comment-send)
+                                           :type 'user-error)))
+                    (should (equal (cadr err) (cadr case)))))
+                (should (equal (corral-comments-all) (list c)))
+                (should-not corral-owner--assignments)))
+          (with-current-buffer buf
+            (set-buffer-modified-p nil)
+            (setq buffer-file-name nil))
+          (kill-buffer buf))))))
 
 ;;; corral-owner-tests.el ends here

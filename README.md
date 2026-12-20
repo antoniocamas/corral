@@ -204,8 +204,16 @@ With the map bound (above, `C-c c`):
 | `C-c c s`   | send pending comments to session |
 | `C-c c o` / `O` | assign owner session / list assignments |
 
-- A file's owner is the session whose directory contains it; otherwise you
-  assign one (`o`).
+- A file's owner is the session on the same machine whose directory contains
+  it; otherwise you assign one (`o`). The same machine means the same user and
+  host in the TRAMP name, whatever the method (`/ssh:` or `/sshx:`).
+- You can assign a remote file to a local session; its message then tells the
+  agent how to read the file over ssh.
+- You cannot send a local file to a remote session, nor a file to a session on
+  another host: the assign prompt leaves such sessions out, and corral refuses
+  when no other session can read the file.
+- A message names each file relative to the session's directory, or by its
+  path on the session's machine.
 - Sending **only fills the agent's prompt** — it never submits. Read it, then
   press `RET` yourself.
 - Comments are in-memory only; the file is never modified.
