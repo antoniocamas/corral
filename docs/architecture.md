@@ -9,14 +9,18 @@ subdirectory. Package name == file name == `provide` symbol, per file.
 
 - `corral.el` — entry point: package headers, requires everything.
 - `corral-core.el` — session registry (`corral--sessions`), state
-  model (working/blocked/idle), `corral-session-change-hook` (the
+  model (working/blocked/idle, plus `disconnected` for a remote session
+  whose link dropped, with its face `corral-state-disconnected`),
+  `corral-session-change-hook` (the
   panel and other observers hook in here instead of being called
   directly, so this file stays independent of any UI).
   `corral-recover-sessions` reconstructs a session from a still-live
   process's stashed identity properties after something (e.g.
   `corral-reload-from-source`) has wiped `corral--sessions` and every
   buffer-local variable out from under an otherwise-untouched vterm
-  buffer -- see the "Reload vs. persistence" note below.
+  buffer -- see the "Reload vs. persistence" note below. Called
+  interactively, it then runs `corral-recover-interactive-hook`, the
+  only point where recovery may prompt; from Lisp it never does.
   Public readers for other files: `corral-live-sessions`,
   `corral-session-get` and `corral-session-directory`, with
   `corral-session-directory-of` for a session plist. A remote
@@ -72,7 +76,14 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   (the terminal cursor's offset inside the tail).
 - `corral-harness.el` — the `corral-harness` struct, the variant table
   (`corral-harness-add-variant`), `corral--do-launch`,
-  `corral--project-root-name`. Buffer names are
+  `corral--project-root-name`. `corral--do-launch` branches once on
+  `corral-remote-target`: a remote directory spawns the vterm in a
+  local `~/` and types the ssh line, skipping `project-current`; a local
+  one is unchanged. Both end in `corral--spawn-session` (spawn,
+  register, type, show the panel), which `corral-persist.el` also calls
+  to reopen a session. `corral-adopt-buffer` asks
+  `corral-adopt-remote-function` for the remembered identity of a
+  buffer named `@host`, and registers nothing without one. Buffer names are
   `*<harness>[-<variant>]-<suffix>[@<host>]*`
   (`corral--session-buffer-name`); `corral--split-host` takes the host
   back off before `corral--infer-session-info` reads the rest. The
@@ -110,6 +121,10 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   `corral-scrape-state-now` classifies one session's live screen on
   demand (the tick uses the same code), so a caller never trusts the
   stored `:state`, which is as old as the last tick.
+  `corral-scrape-before-tick-hook` runs at the start of each tick, so an
+  observer can change a session's state before it is classified; the
+  tick skips a `disconnected` session, whose screen is a bare local
+  shell until it is reattached.
 - `corral-antigravity.el` — the Antigravity harness (scrape strategy,
   `agy` has no hook system): `corral-antigravity--classify`,
   ported from a real captured PoC (see
@@ -133,6 +148,30 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   strategy only ever sees the buffer tail. Also `corral-kiro--prompt-state`
   (the last `›` line of the bottom lines; its placeholder text means
   empty, any other text a draft) and `corral-kiro--paste-placeholder`.
+  Current Kiro also sets a terminal title (`◐ kiro: …` while busy); the
+  classifier does not need it.
+- `corral-remote.el` — remote sessions, with no state and no I/O:
+  `corral-remote-target` parses a TRAMP directory lexically (refusing
+  several hops, a port and non-ssh methods), `corral-remote-quote` is
+  the one quoting rule for a POSIX or tcsh remote shell, and
+  `corral-remote-command` / `corral-remote-attach-command` build the
+  typed ssh lines. Also the persistence-tool registry
+  (`corral-persist-tools`, four templates per tool) and per-host
+  settings (`corral-remote-hosts`, `corral-default-persist`), resolved
+  by `corral-remote-persist-for`, and `corral-remote-new-name` for a
+  session's name inside the tool.
+- `corral-persist.el` — keeps remote sessions on a persisting host
+  alive. It remembers them in `corral-remote-sessions-file`, synced on
+  `corral-session-change-hook` and written only when the text changes;
+  offers them on `corral-recover-interactive-hook` after a restart; ends
+  one on its host from the buffer's `kill-buffer-hook`; and answers
+  `corral-adopt-remote-function`. On `corral-scrape-before-tick-hook`,
+  the link watch reads each such session's shell children in `/proc`:
+  ssh gone means `disconnected`, then background `:exists` checks with
+  backoff (`corral-reattach-intervals`) and a reattach typed into the
+  same buffer. Every host call goes through `corral-persist-run-function`
+  (async ssh with BatchMode), so nothing blocks Emacs and tests replace
+  it. Core and harness never require this file.
 - `corral-comments.el` — review comments over any file-visiting buffer:
   the comment store (in memory, overlays, global numbering), note and
   fringe rendering, add/edit/delete/next/previous/list commands,
@@ -149,7 +188,8 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   pruned on `corral-session-change-hook` when a session closes. Binds
   `o` and `O` in `corral-comments-map`. Assignments are in memory only.
 - `corral-send.el` — the only code that types into a session's prompt.
-  `corral-send--deliver` refuses when the session is gone, blocked (read
+  `corral-send--deliver` refuses when the session is gone, disconnected,
+  blocked (read
   fresh with `corral-scrape-state-now`), or its prompt holds a draft or
   is not visible (the harness's `prompt-state`); otherwise it fills the
   prompt with `corral--vterm-fill` and never submits. It then waits
@@ -173,10 +213,14 @@ subdirectory. Package name == file name == `provide` symbol, per file.
 
 ## Reload vs. persistence
 
-`corral--sessions` is pure in-memory state, never written to disk --
-restarting Emacs loses it along with the actual tracked processes
-(vterm's child processes die with the Emacs process itself, so there's
-nothing worth persisting across a real restart).
+`corral--sessions` is pure in-memory state, never written to disk.
+For a local session, restarting Emacs loses it along with the actual
+tracked process (vterm's child processes die with the Emacs process
+itself, so there's nothing worth persisting across a real restart).
+A remote session on a host with a persistence tool is the exception:
+its agent outlives Emacs on the host, so `corral-persist.el` remembers
+it in `corral-remote-sessions-file` and `corral-recover-sessions`
+offers it in the next Emacs. Local sessions are never written there.
 
 `corral-reload-from-source` (see the devel example above) is a
 different case: it calls `unload-feature` on every `corral-*` symbol to

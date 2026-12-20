@@ -18,6 +18,8 @@ emacs -Q --batch -L . \
   -l test/corral-comments-tests.el \
   -l test/corral-owner-tests.el \
   -l test/corral-send-tests.el \
+  -l test/corral-remote-tests.el \
+  -l test/corral-persist-tests.el \
   -f ert-run-tests-batch-and-exit
 ```
 

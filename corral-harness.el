@@ -37,6 +37,7 @@
 
 (require 'cl-lib)
 (require 'corral-core)
+(require 'corral-remote)
 (require 'corral-vterm)
 
 (cl-defstruct corral-harness
@@ -138,36 +139,75 @@ session's host."
                      t))
     (run-hooks 'corral-session-change-hook)))
 
+(defun corral--spawn-session (buffer-name directory harness-id variant-name
+                                          suffix command remote)
+  "Start a tracked vterm session and return its pane-id.
+The buffer is named BUFFER-NAME and its shell starts in the local
+DIRECTORY, typing COMMAND.  The session is registered under
+HARNESS-ID/VARIANT-NAME/SUFFIX, and REMOTE, nil for a local session,
+is passed to `corral--register'.  It starts at state `unknown'."
+  (let* ((pane-id (corral--new-pane-id))
+         (extra-env (list (cons "CORRAL_PANE_ID" pane-id)))
+         (buffer (corral--vterm-spawn buffer-name directory extra-env)))
+    (corral--register pane-id buffer harness-id variant-name suffix remote)
+    (corral--vterm-send-command buffer command)
+    (when corral-auto-show-panel
+      (require 'corral-panel)
+      (unless (corral--panel-window)
+        (corral-show-panel)))
+    pane-id))
+
+(defun corral--remote-suffix (target)
+  "Return the suggested session suffix for remote TARGET.
+It is the last component of its directory, or its host for `~' or
+`/', computed without a connection."
+  (let ((localname (plist-get target :localname)))
+    (if (member localname '("~" "/"))
+        (plist-get target :host)
+      (file-name-nondirectory localname))))
+
 (defun corral--do-launch (harness-id variant-name command)
   "Prompt for a directory and a session name, then start a session.
 Spawn and track a new vterm session for HARNESS-ID/VARIANT-NAME,
-typing COMMAND into it."
+typing COMMAND into it.
+
+A TRAMP directory such as /ssh:host:/path starts a remote session: the
+vterm's shell is local and types `ssh -t host \"cd /path && COMMAND\"',
+COMMAND wrapped in the host's persistence tool (see
+`corral-remote-hosts'), and the buffer name ends in `@host'."
   (let ((harness (corral-harness-get harness-id)))
     (unless harness
       (user-error "No harness registered for `%s'" harness-id))
     (let* ((dir (read-directory-name (format "Start %s in directory: " harness-id)
                                       default-directory))
-           (suggestion (corral--project-root-name dir))
+           (target (corral-remote-target dir))
+           (suggestion (if target
+                           (corral--remote-suffix target)
+                         (corral--project-root-name dir)))
            (suffix (read-string (format "Session name suffix (default %s): " suggestion)
                                  nil nil suggestion))
+           (host (plist-get target :host))
+           (persist (and target (corral-remote-persist-for host)))
+           (name (and persist (corral-remote-new-name suffix)))
            (buffer-name (generate-new-buffer-name
-                         (corral--session-buffer-name harness-id variant-name suffix)))
-           (pane-id (corral--new-pane-id))
-           (extra-env (list (cons "CORRAL_PANE_ID" pane-id)))
-           (buffer (corral--vterm-spawn buffer-name dir extra-env)))
-      (corral--register pane-id buffer harness-id variant-name suffix)
-      ;; Genuinely idle at this instant: the shell just started, and
-      ;; `command' hasn't even been typed into it yet (that happens
-      ;; after a short deferred delay, in `corral--vterm-send-command')
-      ;; -- setting `working' here would claim something is happening
-      ;; before it actually is. The harness's own scrape classifier
-      ;; takes over on the next tick once the tool is on screen.
-      (corral--set-state pane-id 'idle)
-      (corral--vterm-send-command buffer command)
-      (when corral-auto-show-panel
-        (require 'corral-panel)
-        (unless (corral--panel-window)
-          (corral-show-panel))))))
+                         (corral--session-buffer-name harness-id variant-name
+                                                      suffix host)))
+           (pane-id
+            (if target
+                (corral--spawn-session
+                 buffer-name (expand-file-name "~/") harness-id variant-name
+                 suffix
+                 (corral-remote-command target command (cdr persist) name)
+                 (list :host host
+                       :user (plist-get target :user)
+                       :directory (plist-get target :directory)
+                       :persist (car persist)
+                       :persist-name name))
+              (corral--spawn-session buffer-name dir harness-id variant-name
+                                     suffix command nil))))
+      ;; Idle, not working: COMMAND is typed after a short delay, and
+      ;; the classifier takes over once the tool is on screen.
+      (corral--set-state pane-id 'idle))))
 
 (defun corral-harness-add-variant (harness-id variant-name command)
   "Register COMMAND as a launchable variant of HARNESS-ID.
@@ -195,7 +235,9 @@ before adding variants" harness-id harness-id))
         (interactive)
         (corral--do-launch harness-id variant-name command))
       (format "Launch a %s session%s, tracked in the corral panel.
-Prompts for a directory and a session name (see `corral--do-launch')."
+Prompts for a directory and a session name (see `corral--do-launch').
+A TRAMP directory such as /ssh:host:/path launches it on that host,
+in a buffer whose name ends in `@host'."
               harness-id (if variant-name (format " (variant %s)" variant-name) ""))))
   ;; Keep the launch keymap's vanilla keys in sync: a newly registered
   ;; harness/variant may have just created the launcher this map binds.
@@ -244,6 +286,13 @@ project directory name that contains its own hyphens (e.g.
               (throw 'found (cl-list* id nil rest))))))
       nil)))
 
+(defvar corral-adopt-remote-function nil
+  "Function returning the remote identity of a buffer to adopt, or nil.
+It is called by `corral-adopt-buffer' with HOST and BASE-NAME, the
+buffer name split by `corral--split-host', and returns the REMOTE
+plist for `corral--register' from a remembered record of that
+session, or nil when there is none.")
+
 ;;;###autoload
 (defun corral-adopt-buffer (buffer &optional harness-id variant-name suffix)
   "Re-register BUFFER under HARNESS-ID/VARIANT-NAME/SUFFIX.
@@ -255,6 +304,12 @@ normally nothing to type beyond which buffer.  Recovering SUFFIX
 specifically matters for the panel: without it, `corral--panel-label'
 falls back to BUFFER's full raw name instead of the short abbreviated
 label every other session gets.
+
+A name ending in `@host' is a remote session: it is registered with
+the host and directory of the remembered record of that session (see
+`corral-recover-sessions'), and with no such record nothing is
+registered.  So a local session whose suffix holds `@' cannot be
+adopted.
 
 This is specifically for a session that predates the process-property
 stashing `corral--register' now does at launch time -- e.g. one
@@ -269,12 +324,20 @@ process already running inside it. Only works where
 `corral--process-environ-value' does (Linux's /proc)."
   (interactive (list (read-buffer "Adopt buffer: " nil t)))
   (let* ((buf (get-buffer buffer))
-         (proc (and buf (get-buffer-process buf))))
+         (proc (and buf (get-buffer-process buf)))
+         (split (and buf (corral--split-host (buffer-name buf))))
+         (remote nil))
     (unless proc
       (user-error "No live process in buffer `%s'" buffer))
+    (when (cdr split)
+      (setq remote (and corral-adopt-remote-function
+                        (funcall corral-adopt-remote-function
+                                 (cdr split) (car split))))
+      (unless remote
+        (user-error "No remembered record for %s; nothing registered"
+                    (buffer-name buf))))
     (unless harness-id
-      (let ((inferred (corral--infer-session-info
-                       (car (corral--split-host (buffer-name buf))))))
+      (let ((inferred (corral--infer-session-info (car split))))
         (unless inferred
           (user-error "Could not infer a harness from buffer name `%s' \
 (stripped to `%s'; known harnesses: %s) -- pass HARNESS-ID explicitly"
@@ -296,7 +359,7 @@ was it really started by `corral--do-launch'?" buffer))
       (let ((existing (gethash pane-id corral--sessions)))
         (when (and existing (not (eq (plist-get existing :buffer) buf)))
           (setq pane-id (corral--new-pane-id))))
-      (corral--register pane-id buf harness-id variant-name suffix)
+      (corral--register pane-id buf harness-id variant-name suffix remote)
       (message "corral: adopted %s as pane %s (harness %s%s)"
                 buffer pane-id harness-id
                 (if variant-name (format ", variant %s" variant-name) "")))))
@@ -341,7 +404,9 @@ It covers every registered variant, vanilla and named."
 Offers every registered variant -- a harness's vanilla command and any
 named variants (wrapper scripts, flags) added via
 `corral-harness-add-variant'.  Then prompts for a directory and session
-name like every launcher (see `corral--do-launch')."
+name like every launcher (see `corral--do-launch').  A TRAMP directory
+such as /ssh:host:/path launches the variant's command unchanged on
+that host, in a buffer whose name ends in `@host'."
   (interactive)
   (let ((candidates (corral--launch-candidates)))
     (unless candidates

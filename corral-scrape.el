@@ -148,10 +148,17 @@ dead or the classifier gives no answer."
   (let ((session (gethash pane-id corral--sessions)))
     (and session (car (corral-scrape--classify-session session)))))
 
+(defvar corral-scrape-before-tick-hook nil
+  "Hook run at the start of every `corral-scrape--tick'.
+A function here may change a session's state before it is classified
+in the same tick.  An error it signals is logged and the tick goes on.")
+
 (defun corral-scrape--tick ()
   "Scan the tail of every scrape-strategy session.
 Report a state change via `corral--set-state', plus
-`corral--notify-attention' on transition to `blocked'.
+`corral--notify-attention' on transition to `blocked'.  Run
+`corral-scrape-before-tick-hook' first, and skip a `disconnected'
+session, whose screen is a bare local shell until it is reattached.
 
 Each session is scanned inside `condition-case': this runs on a
 shared repeating timer, and an unhandled error escaping the timer
@@ -160,11 +167,15 @@ function makes Emacs DISABLE the timer entirely (removing it from
 object), which silently stops tracking for EVERY scrape session at
 once.  One session's transient classifier/buffer error must not take
 the whole timer down, so it is caught, logged, and skipped."
+  (condition-case err
+      (run-hooks 'corral-scrape-before-tick-hook)
+    (error (corral-scrape--log nil (format "before-tick-error: %S" err) nil)))
   (dolist (entry (corral-scrape--scrape-sessions))
     (condition-case err
         (let* ((pane-id (car entry))
                (session (cdr entry))
-               (result (corral-scrape--classify-session session)))
+               (result (and (not (eq (plist-get session :state) 'disconnected))
+                            (corral-scrape--classify-session session))))
           (when result
             (let ((state (car result))
                   (previous (plist-get session :state)))

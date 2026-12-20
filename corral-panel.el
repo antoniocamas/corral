@@ -57,7 +57,11 @@ working/blocked/idle state colour, which stays on the state word."
   :group 'corral)
 
 (define-derived-mode corral-panel-mode special-mode "Corral"
-  "Major mode for the corral session panel."
+  "Major mode for the corral session panel.
+Each session takes two lines: its label, ending in `@host' for a
+remote session, then its state and the time since it changed.  The
+state is working, blocked, idle, unknown, or disconnected for a
+remote session whose link dropped and is being reattached."
   ;; Also turn on the session minor mode here so `C-h m' in the panel
   ;; documents corral and its keys, the same as in a session buffer.
   (corral-session-mode 1))
@@ -68,6 +72,7 @@ working/blocked/idle state colour, which stays on the state word."
     ('working 'corral-state-working)
     ('blocked 'corral-state-blocked)
     ('idle 'corral-state-idle)
+    ('disconnected 'corral-state-disconnected)
     (_ 'default)))
 
 (defun corral--format-elapsed (time)

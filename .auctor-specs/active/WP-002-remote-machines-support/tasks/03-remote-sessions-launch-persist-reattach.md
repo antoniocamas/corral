@@ -47,17 +47,17 @@ Files affected: new `corral-remote.el`, new `corral-persist.el`, `corral-harness
 ## Guidelines
 Work in this order. Each stage's tests pass before the next stage starts.
 
-1. **F3 and F4: the registry** (`corral-remote.el`). Create the file with the three defcustoms, the
+1. [x] **F3 and F4: the registry** (`corral-remote.el`). Create the file with the three defcustoms, the
    shipped `tmux` and `none` entries, `corral-remote-persist-for`, `corral-remote-persist-resolve`,
    `corral-remote-quote`, `corral-remote-expand` and `corral-remote-new-name`. A half entry (a
    `:launch` without `:attach`, `:exists` or `:kill`) signals the `user-error` naming the missing
    key. Require it from `corral.el`.
-2. **F1: launch** (`corral-remote.el`, `corral-harness.el`). Add `corral-remote-target`,
+2. [x] **F1: launch** (`corral-remote.el`, `corral-harness.el`). Add `corral-remote-target`,
    `corral-remote-ssh-target` and `corral-remote-command`. Branch `corral--do-launch` on the target,
    as F1's LLD says: the suffix default comes without `corral--project-root-name`, the spawn is in a
    local `~/`, the buffer name carries `@host`, and REMOTE goes to `corral--register`. The local
    branch stays exactly today's. Update the `corral-launch` and generated-launcher docstrings.
-3. **F6: remembered sessions** (`corral-persist.el`, `corral-harness.el`, `corral-core.el`,
+3. [x] **F6: remembered sessions** (`corral-persist.el`, `corral-harness.el`, `corral-core.el`,
    `corral-remote.el`).
    - Extract `corral--spawn-session` from the tail of `corral--do-launch`; launching must not change
      (rerun stage 2's tests).
@@ -70,7 +70,7 @@ Work in this order. Each stage's tests pass before the next stage starts.
    - `corral-recover-sessions` runs the hook only when called interactively and never prompts from
      Lisp.
    - Require it from `corral.el`. Core and harness never require it.
-4. **F7: link watch** (`corral-persist.el`, `corral-scrape.el`, `corral-core.el`, `corral-panel.el`,
+4. [x] **F7: link watch** (`corral-persist.el`, `corral-scrape.el`, `corral-core.el`, `corral-panel.el`,
    `corral-send.el`).
    - Add `corral-scrape-before-tick-hook`, run first in `corral-scrape--tick`; the tick skips
      `disconnected`.
@@ -82,8 +82,8 @@ Work in this order. Each stage's tests pass before the next stage starts.
      `corral-persist-unload-function`.
    - Update the `corral-switch-to-attention`, `corral-session-mode` and `corral-panel-mode`
      docstrings.
-5. **Documents**, last, against the finished behaviour.
-6. Never run a real ssh, timer or TRAMP connection from ERT. Replace `corral-persist-run-function`,
+5. [x] **Documents**, last, against the finished behaviour.
+6. [x] Never run a real ssh, timer or TRAMP connection from ERT. Replace `corral-persist-run-function`,
    `corral-persist-child-function`, `corral--vterm-spawn`, `corral--vterm-send-command` and
    `run-at-time` in tests, and drive the watch by hand. Real hosts are task 05's.
 
@@ -138,30 +138,30 @@ The manual checks for this task (real hosts, a daemon restart, a dropped link) a
 Manual Test Plan, because manual steps go last in the iteration.
 
 ## Definition of Done
-- [ ] Graduation: UC-002-01, UC-002-02, UC-002-05 (S2-S7), UC-002-09, UC-002-10 (S1, S3): `test` —
+- [x] Graduation: UC-002-01, UC-002-02, UC-002-05 (S2-S7), UC-002-09, UC-002-10 (S1, S3): `test` —
       the tests above. UC-002-09 and the real-host halves of UC-002-01 and UC-002-05 are completed by
       task 05's Manual Test Plan.
-- [ ] Documentation: `README.md` §Remote sessions (new, after §Launch variants), covering every point
+- [x] Documentation: `README.md` §Remote sessions (new, after §Launch variants), covering every point
       of design §4 "F3" and "F7".
-- [ ] Documentation: `README.md` §Requirements (the agent CLI on the remote PATH, tmux on the host);
+- [x] Documentation: `README.md` §Requirements (the agent CLI on the remote PATH, tmux on the host);
       §Quickstart step 2 (a TRAMP directory) and last paragraph (restart recovery for remote sessions
       only); §Customization (the new options and the `corral-state-disconnected` face);
       §Troubleshooting (tcsh `tramp-shell-prompt-pattern`; a remote session stuck `idle` shows ssh's
       error in its buffer).
-- [ ] Documentation: `docs/architecture.md` — entries for `corral-remote.el` and `corral-persist.el`;
+- [x] Documentation: `docs/architecture.md` — entries for `corral-remote.el` and `corral-persist.el`;
       `corral-core.el` (the `disconnected` state, `corral-recover-interactive-hook`);
       `corral-harness.el` (`corral--spawn-session`, `corral-adopt-remote-function`);
       `corral-scrape.el` (the before-tick hook and the skip); "Reload vs. persistence" (remote
       sessions on a persisting host outlive Emacs in a file, and local ones do not); the
       `corral-kiro.el` entry (Kiro sets a title).
-- [ ] Documentation: `AGENTS.md` Project Profile — the file count (14 at the root) and the line count
+- [x] Documentation: `AGENTS.md` Project Profile — the file count (14 at the root) and the line count
       from `wc -l *.el`.
-- [ ] Documentation: docstrings and Commentary named in `REQUIREMENTS.md` §6 for `corral-launch`, the
+- [x] Documentation: docstrings and Commentary named in `REQUIREMENTS.md` §6 for `corral-launch`, the
       generated launchers, `corral-recover-sessions`, `corral-adopt-buffer`,
       `corral-switch-to-attention`, `corral-panel-mode`, the `corral-session-mode` QUICK START and
       CONCEPTS, and the `corral.el` Commentary.
-- [ ] Tests: `skill: corral-test` — all new tests pass, with no ssh process started by the suite.
-- [ ] Regression: full ERT suite via `skill: corral-test`; no existing test edited.
-- [ ] Code checks: `skill: corral-compile` clean, `skill: corral-lint` clean, for both new files
+- [x] Tests: `skill: corral-test` — all new tests pass, with no ssh process started by the suite.
+- [x] Regression: full ERT suite via `skill: corral-test`; no existing test edited.
+- [x] Code checks: `skill: corral-compile` clean, `skill: corral-lint` clean, for both new files
       included.
-- [ ] `grep -n "require 'corral-persist" corral-core.el corral-harness.el` finds nothing.
+- [x] `grep -n "require 'corral-persist" corral-core.el corral-harness.el` finds nothing.

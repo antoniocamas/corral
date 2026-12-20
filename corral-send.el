@@ -121,8 +121,8 @@ session goes away.  Return t when it shows."
 (defun corral-send--deliver (pane-id message)
   "Fill the prompt of session PANE-ID with MESSAGE and never submit.
 Refuse with a `user-error', typing nothing, when the session is gone,
-is blocked on a question, or its prompt holds a draft or is not
-visible.  Read the screen afresh, never the stored state.  Return
+is disconnected, is blocked on a question, or its prompt holds a draft
+or is not visible.  Read the screen afresh, never the stored state.  Return
 `filled' once MESSAGE shows in the prompt."
   (let* ((session (gethash pane-id corral--sessions))
          (buffer (plist-get session :buffer))
@@ -130,6 +130,8 @@ visible.  Read the screen afresh, never the stored state.  Return
          (prompt-state (and harness (corral-harness-prompt-state harness))))
     (unless (buffer-live-p buffer)
       (user-error "The session is gone"))
+    (when (eq (plist-get session :state) 'disconnected)
+      (user-error "The session is disconnected; wait for it to reattach"))
     (when (eq (corral-scrape-state-now pane-id) 'blocked)
       (user-error "The session is waiting on a question; retry once it is idle"))
     (unless prompt-state

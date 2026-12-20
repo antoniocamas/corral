@@ -45,6 +45,13 @@
 ;; message and press RET yourself.  corral binds no key itself;
 ;; `corral-comments-map' is a prefix map for you to bind.
 ;;
+;; Remote sessions: answer a launch command's directory prompt with a
+;; TRAMP name such as /ssh:host:/path and the agent runs on that host
+;; over ssh, in a local vterm.  On a host with a persistence tool
+;; (tmux by default, see `corral-remote-hosts'), a dropped link shows
+;; the session `disconnected' until it is reattached in the background,
+;; and `corral-recover-sessions' reopens it after an Emacs restart.
+;;
 ;; See examples/setup-corral.el.example for a short setup to copy: how
 ;; to install, register launch variants and bind keys.
 
@@ -54,6 +61,8 @@
 (require 'corral-vterm)
 (require 'corral-panel)
 (require 'corral-harness)
+(require 'corral-remote)
+(require 'corral-persist)
 (require 'corral-claude)
 (require 'corral-scrape)
 (require 'corral-antigravity)

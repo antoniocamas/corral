@@ -48,6 +48,10 @@ attention, more urgent than a generic warning.")
 (defface corral-state-idle '((t :inherit shadow))
   "Face for idle/done sessions.")
 
+(defface corral-state-disconnected '((t :inherit warning))
+  "Face for a remote session whose link dropped.
+corral is reattaching it in the background.")
+
 (defvar corral--sessions (make-hash-table :test 'equal)
   "Pane-id -> plist (:buffer :harness :variant :state :updated-at).")
 
@@ -101,6 +105,8 @@ QUICK START
                                 \\[corral-launch-antigravity] (Antigravity).
      Each asks for a directory and a session-name suffix.  Or use
      \\[corral-launch] to pick any registered variant by completion.
+     Answer the directory with a TRAMP name (/ssh:host:/path) to run
+     the agent on that host; the buffer and label end in `@host'.
   3. Switch between sessions:   \\[corral-switch-to-attention]
      -- jumps to whichever most wants you (see CONCEPTS).
 
@@ -118,12 +124,15 @@ CONCEPTS
     working  -- the agent is doing something.
     blocked  -- it needs your input (a permission prompt, a question).
     idle     -- done, or waiting with nothing pending.
+    disconnected -- a remote session whose ssh link dropped; corral
+                reattaches it in the background, in the same buffer.
   blocked is the one that wants you; the panel colours it most
   urgently.  Fresh or just-recovered sessions show as `unknown' until
   their first real report, and count as idle for ordering.
 
   Attention order.  \\[corral-switch-to-attention] offers sessions
-  blocked first, then idle, then working; most recently changed first
+  blocked first, then idle, then working, then disconnected; most
+  recently changed first
   within a group, so a bare RET at its prompt goes to the one most
   likely to want you.  The current session is excluded.  Re-tier via
   `corral-attention-order'.  From a file buffer, the session owning
@@ -240,10 +249,24 @@ buffer."
     (remhash corral--pane-id corral--sessions)
     (run-hooks 'corral-session-change-hook)))
 
+(defvar corral-recover-interactive-hook nil
+  "Hook run by `corral-recover-sessions' when called interactively.
+It runs after the sessions left by a reload are registered again, so
+a function here may prompt, such as one offering to reopen the remote
+sessions remembered from an earlier Emacs.")
+
 ;;;###autoload
-(defun corral-recover-sessions ()
+(defun corral-recover-sessions (&optional interactive)
   "Re-register any live vterm session missing from the registry.
-Such a session's process still carries corral's identity properties
+Called interactively (INTERACTIVE non-nil), then also run
+`corral-recover-interactive-hook', which offers to reopen the remote
+sessions that were open when Emacs last closed: pick one and it
+reattaches in a new buffer if it still runs on its host.  Local
+sessions end with Emacs and are never offered.  Called from Lisp,
+this never prompts.
+
+A session missing from the registry is one whose process still
+carries corral's identity properties
 \(see `corral--register') but its entry in `corral--sessions' is gone,
 the situation `corral-reload-from-source' leaves behind, since
 `unload-feature' wipes that hash table (and every buffer-local variable,
@@ -269,7 +292,7 @@ another live buffer is replaced with a fresh one via
 `corral--new-pane-id', which is also restashed on the process.  The
 process's OLD env CORRAL_PANE_ID no longer matches -- harmless, since
 scrape detection reads the buffer and never the environment."
-  (interactive)
+  (interactive "p")
   (dolist (proc (process-list))
     (let ((pane-id (process-get proc 'corral-pane-id))
           (buffer (process-buffer proc)))
@@ -292,7 +315,9 @@ scrape detection reads the buffer and never the environment."
                              (process-get proc 'corral-harness)
                              (process-get proc 'corral-variant)
                              (process-get proc 'corral-suffix)
-                             (corral--process-remote proc)))))))
+                             (corral--process-remote proc))))))
+  (when interactive
+    (run-hooks 'corral-recover-interactive-hook)))
 
 (defun corral--process-environ-value (pid var)
   "Return VAR's value from PID's environment via /proc/PID/environ.
@@ -494,7 +519,8 @@ candidates, leaves the attention order unchanged.")
 (defun corral-switch-to-attention ()
   "Switch to a tracked session chosen from a completion prompt.
 Candidates are ordered by attention -- blocked first, then
-idle/unknown, then working; newest within a tier -- and annotated with
+idle/unknown, then working, then disconnected remote sessions; newest
+within a tier -- and annotated with
 their state.  The session you are currently in is excluded, and the
 most-urgent remaining one is the default, so pressing RET with no
 input jumps straight there.  When the current buffer visits a file

@@ -265,4 +265,58 @@ lines are returned with intervening structure preserved."
            (should (equal seen "◐ topic")))
        (kill-buffer buffer)))))
 
+(ert-deftest corral-scrape-test-before-tick-hook-runs-first ()
+  "The hook sees the session before the tick classifies it."
+  (corral-scrape-test--with-clean-state
+   (let ((buffer (generate-new-buffer " *corral-scrape-test*"))
+         (seen 'none))
+     (unwind-protect
+         (let ((corral-scrape-before-tick-hook
+                (list (lambda ()
+                        (setq seen (corral-session-get "test-pane-hook" :state))))))
+           (with-current-buffer buffer (insert "status: WORKING now"))
+           (corral--register "test-pane-hook" buffer 'corral-scrape-test-harness nil)
+           (corral-scrape--tick)
+           (should (eq seen 'unknown))
+           (should (eq (corral-session-get "test-pane-hook" :state) 'working)))
+       (kill-buffer buffer)))))
+
+(ert-deftest corral-scrape-test-hook-can-disconnect-before-classifying ()
+  "A session the hook marks `disconnected' is not classified that tick."
+  (corral-scrape-test--with-clean-state
+   (let ((buffer (generate-new-buffer " *corral-scrape-test*")))
+     (unwind-protect
+         (let ((corral-scrape-before-tick-hook
+                (list (lambda ()
+                        (corral--set-state "test-pane-dc" 'disconnected)))))
+           (with-current-buffer buffer (insert "status: WORKING now"))
+           (corral--register "test-pane-dc" buffer 'corral-scrape-test-harness nil)
+           (corral-scrape--tick)
+           (should (eq (corral-session-get "test-pane-dc" :state) 'disconnected)))
+       (kill-buffer buffer)))))
+
+(ert-deftest corral-scrape-test-tick-skips-disconnected ()
+  (corral-scrape-test--with-clean-state
+   (let ((buffer (generate-new-buffer " *corral-scrape-test*")))
+     (unwind-protect
+         (progn
+           (with-current-buffer buffer (insert "bash-5.3$ "))
+           (corral--register "test-pane-skip" buffer 'corral-scrape-test-harness nil)
+           (corral--set-state "test-pane-skip" 'disconnected)
+           (corral-scrape--tick)
+           (should (eq (corral-session-get "test-pane-skip" :state)
+                       'disconnected)))
+       (kill-buffer buffer)))))
+
+(ert-deftest corral-scrape-test-hook-error-does-not-stop-tick ()
+  (corral-scrape-test--with-clean-state
+   (let ((buffer (generate-new-buffer " *corral-scrape-test*")))
+     (unwind-protect
+         (let ((corral-scrape-before-tick-hook (list (lambda () (error "Boom")))))
+           (with-current-buffer buffer (insert "status: WORKING now"))
+           (corral--register "test-pane-err" buffer 'corral-scrape-test-harness nil)
+           (corral-scrape--tick)
+           (should (eq (corral-session-get "test-pane-err" :state) 'working)))
+       (kill-buffer buffer)))))
+
 ;;; corral-scrape-tests.el ends here

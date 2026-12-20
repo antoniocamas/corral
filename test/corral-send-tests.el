@@ -470,5 +470,14 @@ It returns `filled' unless `refuse' is non-nil, when it signals."
 (ert-deftest corral-send-test-send-key-and-command ()
   (should (eq (lookup-key corral-comments-map "s") #'corral-comment-send)))
 
+(ert-deftest corral-send-test-deliver-refuses-disconnected ()
+  "A `disconnected' session is refused before its screen is read."
+  (corral-send-test--with-deliver 'idle 'empty
+    (corral--set-state "p" 'disconnected)
+    (let ((err (should-error (corral-send--deliver "p" "msg") :type 'user-error)))
+      (should (string-match-p "disconnected" (cadr err))))
+    (should-not fills)
+    (should-not landings)))
+
 (provide 'corral-send-tests)
 ;;; corral-send-tests.el ends here

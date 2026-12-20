@@ -301,5 +301,14 @@ and attention order across them follows state alone."
       (should (corral-panel-test--line-for
                (corral-panel-test--render-string) "cl-api@remote-host")))))
 
+(ert-deftest corral-panel-test-disconnected-face-and-order ()
+  "`disconnected' has its own face and sorts after `working'."
+  (should (eq (corral--state-face 'disconnected) 'corral-state-disconnected))
+  (corral-panel-test--with-sessions
+    (mk "d" 'disconnected)
+    (mk "w" 'working)
+    (mk "i" 'idle)
+    (should (equal (corral--attention-sorted-pane-ids) '("i" "w" "d")))))
+
 (provide 'corral-panel-tests)
 ;;; corral-panel-tests.el ends here

@@ -37,6 +37,7 @@
   (add-to-list 'load-path root))
 
 (require 'corral-harness)
+(require 'subr-x)
 
 (defmacro corral-harness-test--with-clean-registry (&rest body)
   "Run BODY against empty harness/variant registries, restored after.
@@ -176,6 +177,98 @@ loudly here instead of offering a launcher that can never work."
     (should (equal (corral--infer-session-info
                     (car (corral--split-host "*kiro-proj@remote-host*")))
                    '(kiro nil . "proj")))))
+
+;;;; Launch branches
+
+(defmacro corral-harness-test--with-launch (answer &rest body)
+  "Run BODY after launching `kiro' with the directory prompt answered ANSWER.
+`calls' holds the recorded spawn, send, register and root-name calls,
+newest first; `corral-remote-new-name' always gives `corral-proj-abc123'."
+  (declare (indent 1))
+  `(corral-harness-test--with-clean-registry
+     (reg 'kiro)
+     (let ((calls nil)
+           (corral--sessions (make-hash-table :test 'equal))
+           (corral-session-change-hook nil)
+           (corral-auto-show-panel nil)
+           (corral-default-persist "tmux")
+           (spawned nil))
+       (cl-letf (((symbol-function 'read-directory-name)
+                  (lambda (&rest _) ,answer))
+                 ((symbol-function 'read-string)
+                  (lambda (_prompt _init _hist default) default))
+                 ((symbol-function 'corral--project-root-name)
+                  (lambda (dir) (push (list 'root dir) calls) "web"))
+                 ((symbol-function 'corral-remote-new-name)
+                  (lambda (_suffix) "corral-proj-abc123"))
+                 ((symbol-function 'corral--vterm-spawn)
+                  (lambda (name dir env)
+                    (push (list 'spawn name dir (mapcar #'car env)) calls)
+                    (setq spawned (generate-new-buffer name))))
+                 ((symbol-function 'corral--vterm-send-command)
+                  (lambda (_buffer command) (push (list 'send command) calls))))
+         (unwind-protect
+             (progn (corral--do-launch 'kiro nil "kiro-cli chat") ,@body)
+           (when (buffer-live-p spawned) (kill-buffer spawned)))))))
+
+(ert-deftest corral-harness-test-remote-launch ()
+  "A remote answer spawns locally, types the ssh line, registers the host."
+  (corral-harness-test--with-launch "/ssh:remote-host:/home/me/proj"
+    (should-not (assq 'root calls))
+    (should (equal (assq 'spawn calls)
+                   (list 'spawn "*kiro-proj@remote-host*"
+                         (expand-file-name "~/") '("CORRAL_PANE_ID"))))
+    (should-not (file-remote-p (nth 2 (assq 'spawn calls))))
+    (should (equal (cadr (assq 'send calls))
+                   (concat "ssh -t remote-host 'cd /home/me/proj && tmux -L corral -f /dev/null new-session -A -s corral-proj-abc123 '\\''kiro-cli chat'\\'' \\; set-option prefix None \\; set-option status off \\; set-option mouse off \\; set-option set-titles on \\; set-option set-titles-string '\\''#{pane_title}'\\'' \\; set-option -s focus-events on'")))
+    (let ((id (car (hash-table-keys corral--sessions))))
+      (should (equal (corral-session-get id :host) "remote-host"))
+      (should (equal (corral-session-get id :directory)
+                     "/ssh:remote-host:/home/me/proj/"))
+      (should (equal (corral-session-get id :persist) "tmux"))
+      (should (equal (corral-session-get id :persist-name) "corral-proj-abc123"))
+      (should (equal (corral-session-get id :suffix) "proj"))
+      (should (eq (corral-session-get id :state) 'idle)))))
+
+(ert-deftest corral-harness-test-remote-launch-without-persistence ()
+  "A `none' host types the bare command and records no persistent name."
+  (let ((corral-remote-hosts '(("remote-host" :persist "none"))))
+    (corral-harness-test--with-launch "/ssh:remote-host:/home/me/proj"
+      (should (equal (cadr (assq 'send calls))
+                     "ssh -t remote-host 'cd /home/me/proj && kiro-cli chat'"))
+      (let ((id (car (hash-table-keys corral--sessions))))
+        (should (equal (corral-session-get id :host) "remote-host"))
+        (should-not (corral-session-get id :persist-name))
+        (should-not (corral-session-get id :persist))))))
+
+(ert-deftest corral-harness-test-local-launch-unchanged ()
+  "A local answer makes today's calls: root name, spawn there, plain command."
+  (corral-harness-test--with-launch "/home/me/web/"
+    (should (equal (nreverse calls)
+                   '((root "/home/me/web/")
+                     (spawn "*kiro-web*" "/home/me/web/" ("CORRAL_PANE_ID"))
+                     (send "kiro-cli chat"))))
+    (let ((id (car (hash-table-keys corral--sessions))))
+      (should-not (corral-session-get id :host))
+      (should-not (corral-session-get id :directory))
+      (should (eq (corral-session-get id :state) 'idle)))))
+
+(ert-deftest corral-harness-test-launch-goes-through-spawn-session ()
+  (corral-harness-test--with-clean-registry
+    (reg 'kiro)
+    (let (args)
+      (cl-letf (((symbol-function 'read-directory-name)
+                 (lambda (&rest _) "/home/me/web/"))
+                ((symbol-function 'read-string)
+                 (lambda (_p _i _h default) default))
+                ((symbol-function 'corral--project-root-name)
+                 (lambda (_dir) "web"))
+                ((symbol-function 'corral--set-state) #'ignore)
+                ((symbol-function 'corral--spawn-session)
+                 (lambda (&rest a) (setq args a) "pane")))
+        (corral--do-launch 'kiro "v" "kiro-cli chat")
+        (should (equal args '("*kiro-v-web*" "/home/me/web/" kiro "v" "web"
+                              "kiro-cli chat" nil)))))))
 
 (provide 'corral-harness-tests)
 ;;; corral-harness-tests.el ends here
