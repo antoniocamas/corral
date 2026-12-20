@@ -428,6 +428,32 @@ buffer-local, enabled only where corral turns it on."
       (should-not (corral-session-get "nope" :buffer))
       (should (equal (mapcar #'car (corral-live-sessions)) '("live"))))))
 
+(ert-deftest corral-core-test-real-name-remote-is-lexical ()
+  "A remote name is expanded lexically, a `~' one kept, with no process."
+  (let ((before (process-list)))
+    (should (equal (corral--real-name "/ssh:h:/a/../b") "/ssh:h:/b"))
+    (should (equal (corral--real-name "/ssh:h:~/b") "/ssh:h:~/b"))
+    (should (equal (process-list) before))))
+
+(ert-deftest corral-core-test-session-directory-of-stored-or-computed ()
+  "A stored `:directory' wins; without one the buffer's real directory."
+  (let* ((root (file-truename (make-temp-file "corral-dir" t)))
+         (b (generate-new-buffer " corral-dir-of")))
+    (unwind-protect
+        (progn
+          (with-current-buffer b (setq default-directory root))
+          (should (equal (corral-session-directory-of
+                          (list :buffer b :directory "/ssh:h:/p/"))
+                         "/ssh:h:/p/"))
+          (should (equal (corral-session-directory-of (list :buffer b))
+                         (file-name-as-directory root)))
+          (kill-buffer b)
+          (should-not (corral-session-directory-of (list :buffer b)))
+          (should-not (corral-session-directory-of
+                       (list :buffer b :directory "/ssh:h:/p/"))))
+      (when (buffer-live-p b) (kill-buffer b))
+      (delete-directory root t))))
+
 (ert-deftest corral-core-test-entry-point-loads-every-feature ()
   (require 'corral)
   (dolist (feature '(corral-comments corral-owner corral-send))

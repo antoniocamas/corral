@@ -161,7 +161,7 @@ escape sequence into a prompt."
 (defun corral-send--relative-path (file directory)
   "Return FILE relative to DIRECTORY, or its full path when outside it.
 DIRECTORY is a session's real directory with a trailing slash, or nil."
-  (let ((true (file-truename file)))
+  (let ((true (corral--real-name file)))
     (if (and directory (string-prefix-p directory true))
         (substring true (length directory))
       (expand-file-name file))))

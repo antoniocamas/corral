@@ -19,7 +19,10 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   buffer -- see the "Reload vs. persistence" note below.
   Public readers for other files: `corral-live-sessions`,
   `corral-session-get` and `corral-session-directory` (the session's
-  real directory, never stored).
+  real directory, never stored), with `corral-session-directory-of`
+  for a session plist. `corral--real-name` is the one rule for a
+  file's real name: `file-truename` for a local file, a lexical
+  expansion for a remote one, so no comparison opens a connection.
   Also `corral-switch-to-attention`, ordering candidates
   (`corral-attention-candidates`) by attention (`corral-attention-order`),
   with the session named by `corral-attention-preferred-function`
@@ -127,9 +130,11 @@ subdirectory. Package name == file name == `provide` symbol, per file.
   knows nothing about sessions.
 - `corral-owner.el` — which session owns a file: `corral-owner-default`
   (deepest live session whose real directory contains it; sessions tied
-  in one folder own nothing), assignments of a file or folder to a
-  session (`corral-owner-of-file`, `corral-owner-ensure`,
-  `corral-comment-assign-owner`, `corral-comment-list-assignments`),
+  in one folder own nothing; directories and names come from core's
+  `corral-session-directory-of` and `corral--real-name`), assignments
+  of a file or folder to a session (`corral-owner-of-file`,
+  `corral-owner-ensure`, `corral-comment-assign-owner`,
+  `corral-comment-list-assignments`),
   pruned on `corral-session-change-hook` when a session closes. Binds
   `o` and `O` in `corral-comments-map`. Assignments are in memory only.
 - `corral-send.el` — the only code that types into a session's prompt.

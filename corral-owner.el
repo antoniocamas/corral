@@ -41,13 +41,6 @@ A PATH ending in a slash is a folder, any other is one file.")
 
 ;;;; Default ownership
 
-(defun corral-owner--session-directory (session)
-  "Return the real directory of SESSION, with a trailing slash, or nil."
-  (let ((buf (plist-get session :buffer)))
-    (when (buffer-live-p buf)
-      (file-name-as-directory
-       (file-truename (buffer-local-value 'default-directory buf))))))
-
 (defun corral-owner-default (file &optional sessions)
   "Return the default owner of FILE among SESSIONS.
 SESSIONS is an alist of (PANE-ID . SESSION), by default the live ones.
@@ -55,10 +48,10 @@ The result is (owned . PANE-ID) for the one deepest session whose real
 directory contains FILE, (tied . PANE-IDS) when several share that
 deepest directory, or (none).  A tie never falls to a shallower
 session.  Nothing is stored."
-  (let* ((true (file-truename file))
+  (let* ((true (corral--real-name file))
          (hits (cl-loop for (id . session) in (or sessions
                                                   (corral-live-sessions))
-                        for dir = (corral-owner--session-directory session)
+                        for dir = (corral-session-directory-of session)
                         when (and dir (string-prefix-p dir true))
                         collect (cons id dir)))
          (deepest (cl-loop for h in hits maximize (length (cdr h))))
@@ -80,7 +73,7 @@ The most specific assignment in ASSIGNMENTS (default
 `corral-owner--assignments') whose session is live in SESSIONS wins,
 a file beating its folder and a folder its parent; with none, the
 default ownership of `corral-owner-default' applies."
-  (let* ((true (file-truename file))
+  (let* ((true (corral--real-name file))
          (live (corral-owner--live-ids sessions))
          (best nil))
     (dolist (a (or assignments corral-owner--assignments))
@@ -97,7 +90,7 @@ default ownership of `corral-owner-default' applies."
 (defun corral-owner--levels (file)
   "Return the paths at which FILE can be assigned, most specific first.
 That is FILE itself, then each ancestor directory up to the root."
-  (let* ((true (file-truename file))
+  (let* ((true (corral--real-name file))
          (levels (list true))
          (dir (file-name-directory true)))
     (while dir

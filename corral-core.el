@@ -362,14 +362,33 @@ Only sessions whose buffer is still live are included."
 Return nil when PANE-ID is not tracked."
   (plist-get (gethash pane-id corral--sessions) key))
 
+(defun corral--real-name (file)
+  "Return the real name of FILE, without opening a remote connection.
+A local FILE gives its `file-truename'.  A remote FILE is expanded
+lexically, and kept as written when its local name starts with `~',
+which only its host can expand."
+  (cond ((not (file-remote-p file)) (file-truename file))
+        ((string-prefix-p "~" (file-remote-p file 'localname)) file)
+        (t (expand-file-name file))))
+
+(defun corral-session-directory-of (session)
+  "Return the directory of SESSION, a session plist, with a trailing slash.
+It is the stored `:directory' of SESSION when set, else the
+`corral--real-name' of its buffer's `default-directory', read at call
+time.  Return nil when the session's buffer is gone."
+  (let ((buf (plist-get session :buffer)))
+    (when (buffer-live-p buf)
+      (or (plist-get session :directory)
+          (file-name-as-directory
+           (corral--real-name
+            (buffer-local-value 'default-directory buf)))))))
+
 (defun corral-session-directory (pane-id)
   "Return the real directory of session PANE-ID, with a trailing slash.
-It is the `file-truename' of the session buffer's `default-directory',
-read at call time.  Return nil when the session or its buffer is gone."
-  (let ((buf (corral-session-get pane-id :buffer)))
-    (when (buffer-live-p buf)
-      (file-name-as-directory
-       (file-truename (buffer-local-value 'default-directory buf))))))
+See `corral-session-directory-of'.  Return nil when the session or its
+buffer is gone."
+  (let ((session (gethash pane-id corral--sessions)))
+    (and session (corral-session-directory-of session))))
 
 (defun corral--attention-sorted-pane-ids ()
   "Live tracked pane-ids in attention order.
