@@ -53,3 +53,38 @@ Prefer to make such a break impossible to miss in isolation instead —
 timer-and-hook wiring so a regression fails ERT, not a live session.
 When a live look is genuinely unavoidable, it is bound by
 `.agents/rules/live-session-safety.md`.
+
+## Remote sessions
+
+A remote check needs a daemon the author can see, since ssh prompts and
+harness screens are read by eye. `scripts/daemon-validate.sh` loads
+corral before it evaluates anything, so start this daemon by hand, binding
+`corral-remote-sessions-file` to a temp file first. Without that binding
+the daemon reads and rewrites the author's remembered sessions.
+
+```sh
+tmp=$(mktemp -d)
+emacs -Q --daemon=corral-remote \
+  --eval "(setq corral-remote-sessions-file \"$tmp/sessions.eld\")" \
+  --eval "(progn (package-initialize) (add-to-list 'load-path \"$PWD\") (require 'corral))"
+emacsclient -c -s corral-remote
+```
+
+To simulate a restart, kill this daemon and start another with the same
+`$tmp`. Afterwards, check that the author's own
+`corral-remote-sessions.eld` in `user-emacs-directory` is unchanged or
+absent, then `pkill -9 -f daemon=corral-remote`.
+
+- Hosts: one with a tcsh login shell and one with bash, each with tmux
+  installed by the author and key authentication working
+  (`ssh -o BatchMode=yes HOST true` exits 0). Test both: a tcsh
+  login shell changes quoting and needs the TRAMP prompt pattern below.
+- A tcsh host needs the author's `tramp-shell-prompt-pattern` (see the
+  TRAMP block in `examples/setup-corral.el.example`) before any remote
+  file is opened, or TRAMP hangs the daemon.
+- Simulate a dropped link by killing the local ssh client:
+  `pkill -f 'ssh -t HOST'`. The harness keeps running under tmux on the
+  host. Blocking the host's network is a separate step that needs the
+  author's agreement.
+- Inspect or clean up the host side with `tmux -L corral ls` and
+  `tmux -L corral kill-session -t NAME`, run on the host.

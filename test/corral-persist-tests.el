@@ -253,6 +253,19 @@ PICK is a function of the candidate labels returning the choice.
                      '("remote-host"
                        "tmux -L corral has-session -t corral-proj-aaaaaa"))))))
 
+(ert-deftest corral-persist-test-offer-reopens-any-of-several ()
+  "Picking the first of several offered sessions checks that one."
+  (corral-persist-test--with-env
+    (corral-persist-test--write-file
+     corral-remote-sessions-file
+     (list (corral-persist-test--entry "corral-proj-aaaaaa")
+           (corral-persist-test--entry "corral-api-bbbbbb" :suffix "api")))
+    (corral-persist-test--offering #'car
+      (should (= (length offered) 2))
+      (should (equal (butlast (car runs))
+                     '("remote-host"
+                       "tmux -L corral has-session -t corral-proj-aaaaaa"))))))
+
 (ert-deftest corral-persist-test-offer-reopens-on-exit-0 ()
   (corral-persist-test--with-env
     (corral-persist-test--write-file

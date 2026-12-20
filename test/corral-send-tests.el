@@ -162,6 +162,14 @@
                          "p" (corral-send-test--message 5))
                         :type 'user-error))))))
 
+(ert-deftest corral-send-test-tail-and-offset-cursor-mid-redraw ()
+  "A cursor vterm cannot place while it redraws reads as off screen."
+  (corral-send-test--with-session "p"
+    (with-current-buffer buf (insert "❯ \n"))
+    (cl-letf (((symbol-function 'vterm-reset-cursor-point)
+               (lambda () (signal 'end-of-buffer nil))))
+      (should (equal (corral-send--tail-and-offset "p") '("❯ \n"))))))
+
 (ert-deftest corral-send-test-await-landing-session-killed ()
   (corral-send-test--with-clock
     (corral-send-test--with-session "p"

@@ -15,6 +15,13 @@ ERT, one test file per tested source file: `test/corral-<name>-tests.el`.
 - Generic tick/timer logic: call `corral-scrape--tick` against a fake
   harness and fake buffers (`test/corral-scrape-tests.el`); never wait
   on a real timer.
+- TRAMP names (`/ssh:host:/path`) are plain strings in a test: use a
+  host that does not exist and never open a connection, so no test
+  depends on the network or waits on ssh.
+- Remote calls: replace `corral-persist-run-function` and
+  `corral-persist-child-function` with recorders or fakes; never run
+  ssh. Drive the link watch by calling `corral-persist--watch` by hand,
+  never on the timer (`test/corral-persist-tests.el`).
 - New behavior and every bug fix gets a test.
 
 ## Related Skills

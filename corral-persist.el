@@ -410,11 +410,12 @@ runs, reattached in a new buffer."
           (when (assoc label candidates)
             (setq label (format "%s [%s]" label (plist-get entry :persist-name))))
           (push (cons label entry) candidates))))
+    (setq candidates (nreverse candidates))
     (if (null candidates)
         (message "No remote session to recover")
       (let ((choice (condition-case nil
                         (completing-read "Recover remote session: "
-                                         (nreverse candidates) nil t)
+                                         candidates nil t)
                       (quit nil))))
         (if (assoc choice candidates)
             (corral-persist--recover (cdr (assoc choice candidates)))

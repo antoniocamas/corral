@@ -113,6 +113,17 @@ harness *is*, what it isn't) are in `.agents/rules/harness-design.md`
     (`.agents/rules/live-session-safety.md`) — never directly against
     the author's daily-driver Emacs.
 
+12. **Verify it works over ssh and under tmux**, in that same
+    throwaway daemon, before calling it done: launch it on a remote
+    host whose persistence tool is the default, tmux
+    (`corral-default-persist`). Check that the panel follows a whole
+    turn and that `corral-vterm-title` updates where the classifier
+    reads the title. tmux carries the title only because its template
+    in `corral-persist-tools` passes it through; a harness that
+    depends on some other terminal sequence may need that template
+    changed. How to run a remote daemon is in the `corral-test` skill,
+    `references/daemon-validation.md`, "Remote sessions".
+
 ## If a reload doesn't seem to be working
 
 Don't cycle theories against a black box -- introspect the actual

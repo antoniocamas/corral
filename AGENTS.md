@@ -12,7 +12,7 @@ be one itself.
 ### Project Profile
 
 - **Scale:** small. One Emacs Lisp package, 14 files at repo root (no
-  sub-packages), roughly 4,500 lines of Elisp, tree two levels deep
+  sub-packages), roughly 4,600 lines of Elisp, tree two levels deep
   (`test/`, `.agents/rules/`, `docs/`).
 - **Conventionality:** bespoke. The flat-file layout and ERT usage are
   standard Elisp package convention, but one invented, non-obvious

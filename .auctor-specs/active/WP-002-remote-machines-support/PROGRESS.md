@@ -25,7 +25,7 @@
 | 02 | Host in session identity | 1 | done | 2026-12-20 |
 | 03 | Remote sessions: launch, remembered sessions, link watch and reattach | 1 | done | 2026-12-20 |
 | 04 | Comments on remote files: same-machine ownership and remote message entries | 1 | done | 2026-12-20 |
-| 05 | Example config, governing rules, closing regression and manual checks | 1 | pending | — |
+| 05 | Example config, governing rules, closing regression and manual checks | 1 | done | 2026-12-20 |
 
 ## Open Items
 

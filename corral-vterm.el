@@ -114,7 +114,9 @@ as `corral--buffer-tail' returns.  Nil when the cursor lies outside it."
       (let* ((end (point-max))
              (start (max (point-min)
                          (- end (or chars corral-vterm-tail-chars))))
-             (cursor (save-excursion (vterm-reset-cursor-point))))
+             (cursor (save-excursion
+                       (ignore-error (beginning-of-buffer end-of-buffer)
+                         (vterm-reset-cursor-point)))))
         (and (integerp cursor) (>= cursor start) (<= cursor end)
              (- cursor start))))))
 

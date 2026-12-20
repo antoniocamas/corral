@@ -42,6 +42,27 @@
   (dolist (key '("C-c C-SPC" "C-c l" "C-c p"))
     (add-to-list 'vterm-keymap-exceptions key)))
 
+;; Remote sessions: the persistence tool per host (README, "Remote sessions").
+;; Hosts with no entry use `corral-default-persist', "tmux".
+;; (setq corral-remote-hosts
+;;       '(("build-box" :persist "tmux")
+;;         ("scratch-.*" :persist "none")))
+
+;; TRAMP, for opening and saving remote files under review.  corral sets none
+;; of these.  Lock files and vc are turned off for remote files only:
+;; `vc-handled-backends' nil would turn vc off for local files too.
+;; (setq remote-file-name-inhibit-locks t)
+;; (setq vc-ignore-dir-regexp
+;;       (format "\\(%s\\)\\|\\(%s\\)" vc-ignore-dir-regexp tramp-file-name-regexp))
+;; A host whose login shell is tcsh hangs TRAMP until this matches its prompt;
+;; this one matches "host> # ~ ", adapt it to yours.
+;; (with-eval-after-load 'tramp
+;;   (setq tramp-shell-prompt-pattern
+;;         "\\(?:^\\|\r\\)[^]#$%>\n]*#?[]#$%>] *\\(?:# [^\n]* \\)?\\(\e\\[[0-9;]*[a-zA-Z] *\\)*"))
+;; No measurable gain, so leave them: `tramp-default-remote-shell' "/bin/sh",
+;; turning off auto-save or backups for remote files, and
+;; `remote-file-name-inhibit-cache'.
+
 (defun corral-reload-from-source (dev-dir)
   "Reload every corral feature from the checkout DEV-DIR, uncommitted changes included."
   (interactive

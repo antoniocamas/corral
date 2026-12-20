@@ -12,6 +12,11 @@ CODENAME: DC-HARNESS-DESIGN-535
   wrapper scripts and flags are not this package's concern — no env
   slot on a variant either, since a wrapper already manages its own
   environment.
+- **A variant is host-neutral.** Its command is typed unchanged on any
+  host, local or remote. What differs per host is only the persistence
+  tool, set in `corral-remote-hosts`, never on the variant. Do not add
+  a host or PATH slot to a variant; register a separate variant for a
+  host that needs a different command.
 - **corral never fully automates buffer naming.** `corral--do-launch`
   always prompts for a session-name suffix, pre-filled with a computed
   default (`project.el` root name, or directory basename). A workspace
@@ -24,7 +29,9 @@ CODENAME: DC-HARNESS-DESIGN-535
   so sessions stayed `working` forever. The screen cannot go stale that
   way. A new harness should not reintroduce a callback channel just
   because the tool has one -- see `docs/inspiration.md` (herdr does the
-  same for Claude Code).
+  same for Claude Code). This holds over ssh too: a remote session's
+  screen arrives in the same local vterm buffer, and detection reads it
+  there, never through a call to the host.
 - **Screen-scraping tail extraction is a character budget, not a line
   count** (`corral-vterm-tail-chars`). A fixed line-count tail can miss
   real content entirely on a tall terminal window if a full-screen TUI

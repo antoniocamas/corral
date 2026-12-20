@@ -28,16 +28,16 @@ check of the iteration in a throwaway daemon against the real hosts, using F11's
 daemon-validation reference.
 
 ## Guidelines
-1. F10: add the two commented blocks to `examples/setup-corral.el.example` (a `corral-remote-hosts`
+1. [x] F10: add the two commented blocks to `examples/setup-corral.el.example` (a `corral-remote-hosts`
    example matching README §Remote sessions, and the TRAMP settings), covering every point of design
    §4 "F10". No code reads them. Use `vc-ignore-dir-regexp`, never `vc-handled-backends nil`.
-2. F11: edit the five documents, covering every point of design §4 "F11". The daemon-validation
+2. [x] F11: edit the five documents, covering every point of design §4 "F11". The daemon-validation
    reference must bind `corral-remote-sessions-file` to a temp file before anything else.
-3. Run the full regression, compile and lint.
-4. Run the Manual Test Plan only in a throwaway daemon, never the author's live Emacs
+3. [x] Run the full regression, compile and lint.
+4. [x] Run the Manual Test Plan only in a throwaway daemon, never the author's live Emacs
    (`.agents/rules/live-session-safety.md`). tmux must be installed on both hosts by the author
    beforehand. Ask the author before touching a host's network (step 8).
-5. Re-measure the `AGENTS.md` line count against `wc -l *.el`, and correct it if it drifted.
+5. [x] Re-measure the `AGENTS.md` line count against `wc -l *.el`, and correct it if it drifted.
 
 ## Tests
 - Regression: the full ERT suite (the 214 pre-existing tests plus this iteration's).
@@ -86,18 +86,18 @@ daemon-validation reference.
     (mtime) or absent.
 
 ## Definition of Done
-- [ ] Graduation: UC-002-08: `document` — the F10 blocks in `examples/setup-corral.el.example`; the
+- [x] Graduation: UC-002-08: `document` — the F10 blocks in `examples/setup-corral.el.example`; the
       throwaway-daemon halves of UC-002-01, -02, -03, -05, -09 and -06/-07 (REQUIREMENTS §4) by the
       Manual Test Plan.
-- [ ] Documentation: `examples/setup-corral.el.example` — both commented blocks.
-- [ ] Documentation: `.agents/rules/harness-design.md` (a variant is host-neutral);
+- [x] Documentation: `examples/setup-corral.el.example` — both commented blocks.
+- [x] Documentation: `.agents/rules/harness-design.md` (a variant is host-neutral);
       `.agents/rules/live-session-safety.md` (ssh prompts, a temp sessions file, BatchMode);
       `.agents/rules/adding-a-harness.md` (the "works over ssh and under tmux" step);
       `.agents/rules/testing.md` (TRAMP names as strings, replaced runner and child functions, the
       watch driven by hand); `ai-kit/skills/corral-test/references/daemon-validation.md` (the remote
       section).
-- [ ] Documentation: the `AGENTS.md` line count matches `wc -l *.el`.
-- [ ] Tests: `skill: corral-test`; the vc regexp check above passes.
-- [ ] Regression: full ERT suite via `skill: corral-test` — the iteration closes only on a clean run.
-- [ ] Code checks: `skill: corral-compile` clean, `skill: corral-lint` clean.
-- [ ] Manual Test Plan steps 1-12 done and observed.
+- [x] Documentation: the `AGENTS.md` line count matches `wc -l *.el`.
+- [x] Tests: `skill: corral-test`; the vc regexp check above passes.
+- [x] Regression: full ERT suite via `skill: corral-test` — the iteration closes only on a clean run.
+- [x] Code checks: `skill: corral-compile` clean, `skill: corral-lint` clean.
+- [x] Manual Test Plan steps 1-12 done and observed.
