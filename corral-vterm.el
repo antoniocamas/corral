@@ -29,6 +29,7 @@
 (require 'vterm nil t)
 (declare-function vterm "vterm" (&optional buffer-name))
 (declare-function vterm-send-string "vterm" (string &optional paste-p))
+(declare-function vterm-send-key "vterm" (key &optional shift meta ctrl accept-proc-output))
 (declare-function vterm-reset-cursor-point "vterm" ())
 
 (defcustom corral-vterm-tail-chars 20000
@@ -74,6 +75,17 @@ Deferred slightly so the shell has started before we type into it."
        (with-current-buffer buffer
          (vterm-send-string command)
          (vterm-send-string "\n"))))))
+
+(defun corral-scroll-up ()
+  "Scroll the current session back one page.
+In a remote session kept by a persistence tool, send Shift-PageUp to
+the host, where tmux holds the scrollback (see `corral-persist-tools').
+Elsewhere, scroll the buffer as `scroll-down-command' does.  vterm
+binds Shift-PageUp to the latter, which would never reach tmux."
+  (interactive)
+  (if (and corral--pane-id (corral-session-get corral--pane-id :persist-name))
+      (vterm-send-key "<prior>" t)
+    (scroll-down-command)))
 
 (defvar-local corral-vterm-title nil
   "The terminal title last set by the program in this vterm buffer.

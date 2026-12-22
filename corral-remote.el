@@ -37,7 +37,7 @@
 
 (defcustom corral-persist-tools
   '(("tmux"
-     :launch "tmux -L corral -f /dev/null new-session -A -s %n %c \\; set-option prefix None \\; set-option status off \\; set-option mouse off \\; set-option set-titles on \\; set-option set-titles-string '#{pane_title}' \\; set-option -s focus-events on"
+     :launch "tmux -L corral -f /dev/null start-server \\; set-option -g history-limit 50000 \\; new-session -A -s %n %c \\; set-option prefix None \\; set-option status off \\; set-option mouse off \\; set-option set-titles on \\; set-option set-titles-string '#{pane_title}' \\; set-option -s focus-events on \\; bind-key -n S-PPage copy-mode -eu"
      :attach "tmux -L corral attach-session -t %n"
      :exists "tmux -L corral has-session -t %n"
      :kill "tmux -L corral kill-session -t %n")
@@ -58,7 +58,13 @@ An entry with a `:launch' must have the other three.
 The `tmux' entry runs a separate tmux server (socket `corral') with no
 configuration file, no prefix key, status bar or mouse, the harness's
 terminal title passed through and focus events on, so your own tmux
-setup is untouched and nothing of tmux shows."
+setup is untouched and nothing of tmux shows.
+
+tmux, not Emacs, holds a remote session's scrollback: vterm only
+receives a repaint of the visible screen.  The entry keeps 50000 lines
+and binds Shift-PageUp, with no prefix, to tmux's copy mode, one page
+up.  PageUp and PageDown then move in it, and PageDown past the bottom
+leaves it."
   :type '(alist :key-type string :value-type plist)
   :group 'corral)
 

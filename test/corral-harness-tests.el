@@ -220,7 +220,7 @@ newest first; `corral-remote-new-name' always gives `corral-proj-abc123'."
                          (expand-file-name "~/") '("CORRAL_PANE_ID"))))
     (should-not (file-remote-p (nth 2 (assq 'spawn calls))))
     (should (equal (cadr (assq 'send calls))
-                   (concat "ssh -t remote-host 'cd /home/me/proj && tmux -L corral -f /dev/null new-session -A -s corral-proj-abc123 '\\''kiro-cli chat'\\'' \\; set-option prefix None \\; set-option status off \\; set-option mouse off \\; set-option set-titles on \\; set-option set-titles-string '\\''#{pane_title}'\\'' \\; set-option -s focus-events on'")))
+                   (concat "ssh -t remote-host 'cd /home/me/proj && tmux -L corral -f /dev/null start-server \\; set-option -g history-limit 50000 \\; new-session -A -s corral-proj-abc123 '\\''kiro-cli chat'\\'' \\; set-option prefix None \\; set-option status off \\; set-option mouse off \\; set-option set-titles on \\; set-option set-titles-string '\\''#{pane_title}'\\'' \\; set-option -s focus-events on \\; bind-key -n S-PPage copy-mode -eu'")))
     (let ((id (car (hash-table-keys corral--sessions))))
       (should (equal (corral-session-get id :host) "remote-host"))
       (should (equal (corral-session-get id :directory)

@@ -82,10 +82,14 @@ file stays independent of any UI.")
 ;; Having it here too simply means `C-h m' documents it in context.
 
 (declare-function corral-show-panel "corral-panel")
+(declare-function corral-scroll-up "corral-vterm")
 
 (defvar corral-session-mode-map
   (let ((map (make-sparse-keymap)))
     (define-key map (kbd "C-c C-SPC") #'corral-switch-to-attention)
+    ;; vterm binds S-prior to scrolling its own buffer, which is useless
+    ;; for a session whose scrollback lives in tmux on its host.
+    (define-key map [S-prior] #'corral-scroll-up)
     map)
   "Keymap active in corral buffers under `corral-session-mode'.")
 

@@ -137,7 +137,7 @@
 ;;;; Target and typed lines
 
 (defconst corral-remote-test--tmux-tail
-  " \\; set-option prefix None \\; set-option status off \\; set-option mouse off \\; set-option set-titles on \\; set-option set-titles-string '\\''#{pane_title}'\\'' \\; set-option -s focus-events on'"
+  " \\; set-option prefix None \\; set-option status off \\; set-option mouse off \\; set-option set-titles on \\; set-option set-titles-string '\\''#{pane_title}'\\'' \\; set-option -s focus-events on \\; bind-key -n S-PPage copy-mode -eu'"
   "End of a typed tmux launch line.")
 
 (ert-deftest corral-remote-test-target-parses ()
@@ -167,7 +167,7 @@
                    "ssh -t remote-host 'cd ~/proj && kiro-cli chat'"))
     (should (equal (line "/ssh:me@remote-host:/home/me/proj" "kiro-cli chat"
                          corral-remote-test--tmux "corral-proj-3f9a1c")
-                   (concat "ssh -t me@remote-host 'cd /home/me/proj && tmux -L corral -f /dev/null new-session -A -s corral-proj-3f9a1c '\\''kiro-cli chat'\\''"
+                   (concat "ssh -t me@remote-host 'cd /home/me/proj && tmux -L corral -f /dev/null start-server \\; set-option -g history-limit 50000 \\; new-session -A -s corral-proj-3f9a1c '\\''kiro-cli chat'\\''"
                            corral-remote-test--tmux-tail)))))
 
 (ert-deftest corral-remote-test-command-matches-prototype-line ()
@@ -175,7 +175,7 @@
   (should (equal (corral-remote-command
                   (corral-remote-target "/ssh:tcsh-host:/tmp/corral prt04")
                   "kiro-cli chat" corral-remote-test--tmux "corral-t3-00000b")
-                 (concat "ssh -t tcsh-host 'cd '\\''/tmp/corral prt04'\\'' && tmux -L corral -f /dev/null new-session -A -s corral-t3-00000b '\\''kiro-cli chat'\\''"
+                 (concat "ssh -t tcsh-host 'cd '\\''/tmp/corral prt04'\\'' && tmux -L corral -f /dev/null start-server \\; set-option -g history-limit 50000 \\; new-session -A -s corral-t3-00000b '\\''kiro-cli chat'\\''"
                          corral-remote-test--tmux-tail))))
 
 (ert-deftest corral-remote-test-tilde-forms ()
